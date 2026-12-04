@@ -15,7 +15,8 @@ From `inventory.md`, `graph.md`, `batch-root.md` and the `batch-*.md` files only
 - runtime view: executables, processes, and how they communicate (build, F11, F12);
 - hardware view, embedded only: memory map, peripherals, interrupts, RTOS tasks, timing constraints (root, F27);
 - cross-cutting concepts: the 3 to 6 that shape the whole project, with their observable facts; the others are left for L2;
-- structuring decisions (build type, error model, concurrency model, genericity, ownership…), with their documented justification or "not documented": not in L1, used by L2;
+- shared mutable state (F12), error model per boundary and contracts between modules (F10, F28), with counts and the main cases; they fill L1 §4.4 and §4.6 and feed L2
+- structuring decisions (build type, error model, concurrency model, shared mutable state, genericity, ownership…), with their documented justification or "not documented": not in L1, used by L2;
 - recurring patterns and communication mechanisms between modules;
 - multiple responsibilities and duplications, consolidated at project level and described without labels (L2);
 - GUI: each GUI and its main windows;
@@ -38,6 +39,9 @@ Keep only the concepts applicable to the project's nature. L1 §4.1 presents onl
 | Security by Design | trust boundaries, isolation of sensitive processing (F21) |
 | Privacy by Design | only if personal data is identifiable: where it flows, where it is isolated (F21) |
 | IoC / dependency injection | how dependencies are obtained, composition root (F14) |
+| Shared mutable state | globals, static data and singletons reached by several modules, and their protection (F12) |
+| Error model at boundaries | mechanisms per public boundary, exceptions crossing a C API or a shared library (F10) |
+| Contracts between modules | enforced, checked or only stated (F28) |
 
 ## Rules for every section
 
@@ -59,6 +63,9 @@ Keep only the concepts applicable to the project's nature. L1 §4.1 presents onl
 | What each module offers and hides | §4.3 |
 | Circular dependencies | §5.3 |
 | Pimpl, public / private headers | §5.1 (not repeated in §8) |
+| Error handling at boundaries | §4.4 |
+| Shared mutable state (globals, static data, singletons) | §4.6 |
+| Contracts between modules (enforced, checked, stated) | §4.4 |
 | Dependency injection, DDD, other principles | §4.1 (not repeated in §8 and §9) |
 | Build options, packaging, scripts and CI of the build | §5.4 |
 | Threads, tasks, asynchrony (GUI modules included) | §6.1 |
@@ -127,9 +134,12 @@ Commit: `[sha]` (branch, clean | modified tree) or "unversioned repository" · D
 ### 4.3 Boundaries and internal APIs ← graph (effective interface), batches
 [per module, or per group of similar modules: what it offers, what it hides, how the others reach it, in one or two sentences. No list of headers]
 ### 4.4 Error handling ← batches
-[the project-wide model in one paragraph; a module is mentioned only where it differs]
+[the project-wide model in one paragraph; a module is mentioned only where it differs; where an exception cannot cross a boundary (C API, shared library), say so. Then one short paragraph on the contracts between modules, as counts: how many are enforced by a type, checked at run time, or only stated. No list]
 ### 4.5 Configuration and technical cross-cutting concerns ← batches
 [logging, configuration, allocation, instrumentation: one short paragraph each, only those that exist]
+
+### 4.6 Shared mutable state ← batches (F12)
+[a table, at most 5 rows: owner module | shared data (global, static, singleton) | modules that read or write it | protection observed, or "none observed". Only data reached by several modules or by the business core. Other data: one line with their count. One line if there is none. Threads and tasks sharing a datum: §6.1, linked, not repeated]
 
 ## 5. C++ specifics
 ### 5.1 Interface / implementation separation ← batches
@@ -178,7 +188,7 @@ The orchestrator has a limited output size, so L1 is written in parts, in parall
 | `0` (the orchestrator) | title, commit line, §1 | `synthesis.md` |
 | `A` | §2, §3.1, §3.2 | inventory, root, graph, batches (F1, F3, F4, F13), synthesis |
 | `B` | §3.3, §3.4, §3.5 | batches (F11, F12, F24, F27), root, synthesis |
-| `C` | §4, §5 | graph, batches (F3, F6, F7, F10, F12, F14 to F16, F18, F19), root, synthesis |
+| `C` | §4, §5 | graph, batches (F3, F6, F7, F10, F12, F14 to F16, F18, F19, F28), root, synthesis |
 | `D` | §6, §7 | batches (F11, F23, F25), synthesis |
 | `E` | §8 to §12 | inventory, graph, batches (F17, F21, F22), synthesis |
 

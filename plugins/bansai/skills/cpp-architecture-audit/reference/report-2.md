@@ -35,7 +35,7 @@ Used throughout L2:
 
 | Concept | Non-compliant if… |
 |---|---|
-| SRP | a class or module carries unrelated responsibilities |
+| SRP | a class or module carries unrelated responsibilities; or a module with one of the highest fan-in values of the graph carries unrelated responsibilities (catch-all) |
 | OCP | adding a variant requires modifying a central list or factory |
 | LSP | a derived class refuses or restricts an operation of its base; often visible only in `.cpp` files, otherwise "not assessable" |
 | ISP | clients depend on an interface of which they use only an identifiable group of methods |
@@ -48,11 +48,19 @@ Used throughout L2:
 | API-first | exposed contracts are defined only by their implementation |
 | Security by Design | sensitive data or processing not isolated behind an identifiable boundary, or secrets (keys, passwords, tokens) written in the sources |
 | Privacy by Design | personal data scattered without an identifiable control point |
-| IoC / DI | the business core instantiates its own infrastructure or goes through global state |
+| IoC / DI | the business core instantiates its own infrastructure |
+| Shared mutable state | a mutable global, static or singleton is read or written by several modules, or is reachable from the business core, with no single owner or no protection stated (F12, L1 §4.6) |
+| Error model | one boundary mixes mechanisms (exceptions, return codes, assertions); or an exception can cross a C API or a shared-library boundary; or external input is validated only by an assertion (F10, L1 §4.4) |
 
 ## Criteria — design patterns
 
 A present pattern can be improved if it is bypassed (direct access that short-circuits the facade or interface), if the same problem is solved by different patterns depending on the module, or if it has neither observed variation nor need (KISS, YAGNI). Propose an absent pattern only if it resolves a non-compliance reported elsewhere in L2 and is compatible with the project's nature. Service Locator: propose with reservations (controversial pattern).
+
+## Criteria: invariants
+
+A contract between modules is enforced when a type, a compile-time check, or a run-time check at the boundary guarantees it. Assertions are compiled out in some builds, so they alone do not enforce an input contract. A contract that is only stated, or not checked, and that other modules depend on goes to "Invariants: enforcement". Recommend the strongest enforcement the project's nature allows: the type first, then a check at the entry point, then an assertion. Priority: 🔴 when several modules or threads depend on it; 🟠 otherwise.
+
+L2 judges the contract. A violated invariant is a bug, which is out of scope.
 
 ## Criteria — C++ best practices with architectural impact
 
@@ -75,7 +83,7 @@ Out of scope, because they belong to a code review: RAII, smart pointers, rule o
 A debt is a structural defect whose correction cost grows with time or with each new use (compound interest), unlike an isolated defect. L2 is the only place in the audit where it is qualified.
 
 Handle each type individually; without evidence, write "no debt of this type identified":
-- **design / architecture**: non-compliance with cross-cutting concepts other than SRP and DRY, cycles, gaps between declared dependencies and usage, unprotected sharing between interrupts and tasks (F15; L1 §3.5, §5.3, §5.4);
+- **design / architecture**: non-compliance with cross-cutting concepts other than SRP and DRY, cycles, gaps between declared dependencies and usage, unprotected shared mutable state, including between interrupts and tasks (F12, F15; L1 §3.5, §4.6, §5.3, §5.4);
 - **code**: SRP and DRY non-compliance (unrelated responsibilities, duplication across modules) (F1, F16; L1 §4.2);
 - **documentation**: gap between architecture documentation and code; high fan-in modules without documentation (L1 §11);
 - **build / tooling**: unmet best practices related to the build and dependencies (L1 §2, §5.4).
@@ -111,7 +119,10 @@ Commit: `[sha]` (branch, clean | modified tree) or "unversioned repository" · D
 [each concept of SKILL.md's table that applies to the project, compliant ones included, individually: verdict, criterion applied, evidence from the facets (F#) or L1 reference, P# if any]
 
 ## Structuring decisions: consequences
-[each decision listed in `synthesis.md` (build type, error model, concurrency model, genericity, ownership…): its documented justification or "not documented", observed consequences on evolvability, build, performance or portability, benefits and costs, P# if any]
+[each decision listed in `synthesis.md` (build type, error model, concurrency model, shared mutable state, genericity, ownership…): its documented justification or "not documented", observed consequences on evolvability, build, performance or portability, benefits and costs, P# if any]
+
+## Invariants: enforcement
+[at most 5 contracts between modules that are only stated or not checked, and that several modules depend on: contract, module, enforcement reached, recommended enforcement, P# if any. Counts stay in L1 §4.4: link, do not copy. Otherwise one line]
 
 ## Architectural technical debt
 ### Typology
