@@ -78,9 +78,9 @@ On start, skip `fixed`, `already-fixed` and `not-reproducible` findings.
 Put findings in the same block when fixing them separately would be wasteful
 or unsafe:
 
-- same root cause or same defective function or code path;
-- same lines or same data structure, so the fixes would conflict or overlap;
-- one fix changes the behavior the other one's test depends on;
+- same root cause or same defective function or code path.
+- same lines or same data structure, so the fixes would conflict or overlap.
+- one fix changes the behavior the other one's test depends on.
 - the trigger scenario of one is a variant of the other's.
 
 Do not group findings merely because they share a file or an impact category.

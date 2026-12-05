@@ -17,7 +17,7 @@ resolve the **source** and the **destination** type by reading the declarations
 ## 2. Decide, in this order
 
 For each cast of a category, the first rule that matches wins. `analysed` counts
-every cast of a category that you examine; `converted` counts those turned into
+every cast of a category that you examine. `converted` counts those turned into
 `gsl::narrow`.
 
 1. **Not provably an integer, or inside a macro body.** Source or destination is
@@ -57,7 +57,7 @@ N-1. The range of the source must be included in the range of the destination
 on every target.
 
 - **Strict widening**: unsigned → unsigned or signed → signed with destination
-  at least as wide; unsigned → signed with destination **strictly** wider.
+  at least as wide. Unsigned → signed with destination **strictly** wider.
   Widths of `int`, `long`, `size_t`, `wchar_t`, `DWORD`... come from the platform
   files: take the narrowest case across the selected targets. A width you cannot
   find there is unknown: convert. Fixed-width types (`std::int32_t`...) are known.

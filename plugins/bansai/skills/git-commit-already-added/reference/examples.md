@@ -48,7 +48,7 @@ fix(api)!: correct retreive_config spelling
 
 The public entry point was exported misspelled as
 retreive_config. It is now retrieve_config, with the same
-signature and the same behaviour; the old name is gone rather
+signature and the same behaviour. The old name is gone rather
 than kept as an alias.
 
 BREAKING CHANGE: retreive_config() no longer exists. Call
@@ -103,6 +103,6 @@ the cache, then adding a TTL, before settling on invalidation.
 Closes #482
 ```
 
-Where it was found is process narration; the cause and the speed-up
-were never measured; rejected alternatives are banned; nobody gave
+Where it was found is process narration. The cause and the speed-up
+were never measured. Rejected alternatives are banned. Nobody gave
 issue 482.

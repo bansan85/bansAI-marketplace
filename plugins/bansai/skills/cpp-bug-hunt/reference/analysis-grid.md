@@ -7,7 +7,7 @@ every codebase — skip the ones that aren't relevant. For each category:
 
 ## A. Memory
 - **Use-after-free / use-after-return**: pointer or reference to a local
-  returned or stored beyond its scope; returning the address of a local.
+  returned or stored beyond its scope. Returning the address of a local.
 - **Use-after-move**: object read/reused after `std::move` (beyond a
   reassignment).
 - **Double free**, `delete` vs `delete[]`, `free` on a `new`, mixing
@@ -16,16 +16,16 @@ every codebase — skip the ones that aren't relevant. For each category:
   `memcpy`/`memmove`/`memset` with the wrong size, off-by-one (`<=` instead
   of `<`).
 - **Leaks**: `new`/`malloc` not freed on every path (including
-  exception/early return); `shared_ptr` cycles.
+  exception/early return). `shared_ptr` cycles.
 - **Reading uninitialized memory**: uninitialized variable or member not set
   by the constructor, `reserve` confused with `resize`.
-- **Null pointer dereference**; null `this`.
+- **Null pointer dereference**: null `this`.
 - **Signals**: `&local` escaping, `.data()`/`.c_str()` kept around, `.get()`
   of a smart pointer stored elsewhere, `auto&` bound to a temporary, `[&]`
   capture in a deferred callback.
 
 ## B. Lifetime & ownership
-- **Dangling pointers/references/iterators**; `string_view`/`span`/reference
+- **Dangling pointers/references/iterators**: `string_view`/`span`/reference
   to a **destroyed temporary** (e.g. `std::string_view sv =
   function_returning_string();`).
 - **Invalidation** after modifying a container: `push_back`/`insert` that
@@ -54,44 +54,44 @@ every codebase — skip the ones that aren't relevant. For each category:
   mutex, lock held during a blocking call/callback.
 - **Condition variables without a predicate** (missed wakeups / spurious
   wakeups).
-- **Atomics** with too weak a memory order; wrong visibility assumptions.
+- **Atomics** with too weak a memory order. Wrong visibility assumptions.
 - Non-thread-safe lazy init, broken double-checked locking, misused
-  `std::call_once`; a shared modifiable local `static`.
+  `std::call_once`. A shared modifiable local `static`.
 - `volatile` wrongly used as a synchronization tool.
 - **Signals**: shared mutable members, `std::thread`/`std::async`/pool,
   asynchronous callbacks.
 
 ## D. Undefined behavior (UB)
-- **Signed integer overflow**; negative shift or shift `<<`/`>>` ≥ type
-  width; division/modulo by zero.
-- **Reading an uninitialized variable**; reading an inactive union member.
+- **Signed integer overflow**, negative shift or shift `<<`/`>>` ≥ type
+  width, division/modulo by zero.
+- **Reading an uninitialized variable**, reading an inactive union member.
 - **Potential `nullptr` dereference** (unchecked return of
   `find`/`dynamic_cast`/allocator).
 - **Signed/unsigned comparison**, narrowing conversion that changes the
   value, silent truncation (`size_t` → `int`).
-- **Strict aliasing**: dubious `reinterpret_cast`, misaligned dereference;
+- **Strict aliasing**: dubious `reinterpret_cast`, misaligned dereference.
   `const_cast` followed by writing to a truly `const` object.
 - **Unspecified evaluation order** exploited by mistake (multiple side
   effects on the same object within one expression).
-- **ODR**; mismanaged `static`/`inline`.
+- **ODR**: mismanaged `static`/`inline`.
 - `printf`/format string with a specifier that doesn't match the type.
 - **Signals**: chained casts, arithmetic mixing signed/unsigned, `int` used
   for sizes, bitwise shifts on signed integers.
 
 ## E. STL & standard API
 - **Invalidated iterator/reference** reused (modifying a container while
-  iterating); malformed ranges.
+  iterating), malformed ranges.
 - **Ignored return value** that carries an error or a result
   (`[[nodiscard]]`, error code, untested `std::optional`/`expected`).
 - **Container/algorithm misuse**: `operator[]` that **inserts** on
-  `map`/`unordered_map` instead of `at`/`find`; `erase` without the
-  erase-remove idiom; a comparator violating strict weak ordering;
-  inconsistent hashing; wrong assumptions about order or uniqueness.
+  `map`/`unordered_map` instead of `at`/`find`, `erase` without the
+  erase-remove idiom, a comparator violating strict weak ordering,
+  inconsistent hashing, wrong assumptions about order or uniqueness.
 - **Exceptions**: leak on an exception path, violated `noexcept` (an
   exception escaping → `std::terminate`), a destructor that can throw, an
   exception caught **by value** (slicing).
 - **Object slicing** (copying a derived object into a base by value).
-- **Unintended expensive copies**; a `std::move` that doesn't move; a
+- **Unintended expensive copies**, a `std::move` that doesn't move, a
   moved-from object reused.
 - **Signals**: `.find()`'s return value not compared to `.end()`,
   `front()`/`back()`/`top()` on a possibly empty container, `.at()` vs `[]`
@@ -104,7 +104,7 @@ every codebase — skip the ones that aren't relevant. For each category:
   `default`, uncovered enum value.
 - **Unhandled edge cases**: empty input, zero-size container, negative
   value, `NaN`/`inf`, capacity overflow, max index.
-- **Ignored error codes / return values**; swallowed exceptions.
+- **Ignored error codes / return values**, swallowed exceptions.
 - **Violated domain invariant** — reason about **what the code promises**,
   not just memory safety. State the invariant **generically**, based on what
   you observe in **this** project: consistency of dimensions/sizes between
@@ -116,7 +116,7 @@ every codebase — skip the ones that aren't relevant. For each category:
   **every** path.
 - **Leaked non-memory resources** (files, sockets, handles, locks) on error
   paths.
-- **Dead code / unreachable branch** hiding intent; an always-true/false
+- **Dead code / unreachable branch** hiding intent. An always-true/false
   condition.
 - **Signals**: `// TODO`/`// FIXME`/`// HACK`, asymmetry between two
   branches that should be symmetric, repeated magic constants, copy-paste
@@ -130,10 +130,10 @@ symbol in scope:
 - read the **header** (`.h`/`.hpp`/`.hh`) for the **contract**: signatures,
   default values, `noexcept`/`const`/`[[nodiscard]]`, pre/postconditions in
   comments, documented ownership, and **member declaration order** (which
-  determines initialization order — a classic bug source);
+  determines initialization order — a classic bug source).
 - read the **source** (`.cpp`/`.cc`/`.cxx`) for the actual **implementation**,
   and check it **honors the header's contract** (e.g. a `noexcept` function
-  that can actually throw, an unguaranteed postcondition);
+  that can actually throw, an unguaranteed postcondition).
 - spot **divergences**: a default value contradicted elsewhere, a shadowed
   overload, a subtly different signature between the declaration and
   definition of a template.
@@ -188,10 +188,10 @@ order the groups from **most to least severe**:
    crashes, since an attacker actively controls the outcome.
 2. **Crash** — certain, visible disruption of service.
 3. **Bad behavior without a crash** — silently wrong results or a stuck
-   program; often harder to detect than a crash, and just as damaging to
+   program. Often harder to detect than a crash, and just as damaging to
    correctness.
 4. **Omissions** — a real gap in error/edge-case handling, but one that
    hasn't (yet) been shown to misbehave or crash.
 5. **Bug without user-visible impact** — a genuine defect with no
    demonstrated consequence for the user.
-6. **Improvement** — not a bug; lowest priority in a bug report.
+6. **Improvement** — not a bug: lowest priority in a bug report.

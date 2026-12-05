@@ -44,21 +44,21 @@ Only what decides whether an integer cast can lose a value is kept here.
   per 36-bit word), or 7 / 6 by convention. CDC 6600 / Cyber: 6 (10 per 60-bit
   word) or 12 ≈. IM6100: 12. Word-addressed machines (standard corner case): 64,
   all types 64 bits, `sizeof` = 1 everywhere.
-- **Plain `char`**: signed on PDP-11, VAX, x86, 68k; unsigned on PowerPC, ARM
-  Linux, s390; z/OS unsigned ≈.
+- **Plain `char`**: signed on PDP-11, VAX, x86, 68k. Unsigned on PowerPC, ARM
+  Linux, s390. z/OS unsigned ≈.
 - **`short`**: 16 almost everywhere. **Cray UNICOS**: stored on **64 bits** with
   32-bit semantics (padding), sometimes 32 (T3E / T90) ≈. 36-bit machines: 18
   or 36.
 - **`int`**: 16 on 8086/80286 (DOS, Win16, OS/2 1.x), Z80, 6502, 6809, PDP-11,
-  8085, 68HC11, TMS9900; 16 or 32 on 68k (MPW, Think C, Aztec, Lattice, Alcyon,
-  Pure C: **check**); 32 on 68k Metrowerks, SAS/C, GCC (16 with `-mshort`),
-  VAX, SPARC, MIPS, Alpha, PA-RISC, PowerPC, IA-64, s390; **64** on UNICOS; 36
-  on PDP-10 / UNIVAC / Honeywell; 48 on Burroughs MCP ≈.
-- **`long`**: 32 on 16-bit, ILP32, LLP64; 64 on LP64 and ILP64; 36 on 36-bit
-  machines. Alpha NT (ILP32): 32; Tru64 / OSF1: 64.
+  8085, 68HC11, TMS9900. 16 or 32 on 68k (MPW, Think C, Aztec, Lattice, Alcyon,
+  Pure C: **check**). 32 on 68k Metrowerks, SAS/C, GCC (16 with `-mshort`),
+  VAX, SPARC, MIPS, Alpha, PA-RISC, PowerPC, IA-64, s390. **64** on UNICOS. 36
+  on PDP-10 / UNIVAC / Honeywell. 48 on Burroughs MCP ≈.
+- **`long`**: 32 on 16-bit, ILP32, LLP64. 64 on LP64 and ILP64. 36 on 36-bit
+  machines. Alpha NT (ILP32): 32. Tru64 / OSF1: 64.
 - **`long long`**: absent in C89, MSC ≤ VC6 (`__int64`), Keil C51, old 8-bit
-  compilers; 64 elsewhere; 72 ≈ on 36-bit machines.
-- **`intmax_t`**: 64 in practice; 32 on compilers without `long long`.
+  compilers. 64 elsewhere. 72 ≈ on 36-bit machines.
+- **`intmax_t`**: 64 in practice. 32 on compilers without `long long`.
 
 ## 3. 16-bit memory models: DOS / Win16
 
@@ -74,7 +74,7 @@ Compilers: MSC 5-7, Borland / Turbo C++, Watcom, Digital Mars, Zortech.
 
 - `int` 16, `long` 32, `short` 16. `far` arithmetic and comparison use the
   offset only (64 KB).
-- `size_t` is 16 bits (`unsigned int`) in models with objects < 64 KB; 32 bits
+- `size_t` is 16 bits (`unsigned int`) in models with objects < 64 KB. 32 bits
   in huge by compiler (**check**). `ptrdiff_t`: 16 (near), 16 or 32 (far, huge).
 - Win16: `HANDLE` 16, `WORD` 16, `DWORD` 32, `LPARAM` 32, `WPARAM` 16, `int` 16.
 - 32-bit DOS extenders (DJGPP, Watcom 32, Phar Lap, DOS/4GW): flat ILP32.
@@ -109,7 +109,7 @@ cc65: plain `char` unsigned ≈, no 32-bit `int`.
 | PA-RISC HP-UX 11.x 64 (`+DD64`) | LP64 | |
 | Itanium HP-UX | ILP32 / LP64 | |
 | Itanium Windows | LLP64 | |
-| PowerPC AIX (XL C) | ILP32 (`-q32`) or LP64 (`-q64`) | `wchar_t` **16-bit unsigned** (`unsigned short`) by default ≈; 32-bit with GCC |
+| PowerPC AIX (XL C) | ILP32 (`-q32`) or LP64 (`-q64`) | `wchar_t` **16-bit unsigned** (`unsigned short`) by default ≈. 32-bit with GCC |
 | PowerPC Darwin (macOS ≤ 10.5) | ILP32 / LP64 | |
 | PowerPC Linux 32 / 64 | ILP32 / LP64 | `char` unsigned |
 | IRIX (SGI) | o32 / n32 / n64 | |
@@ -166,7 +166,7 @@ Symbian / EPOC (ARM): ILP32, `wchar_t` 16 bits ≈.
 
 - PDP-10 / DECsystem-10/20, UNIVAC 1100/2200, GE-600 / Honeywell 6000 (Multics),
   IBM 7090: 36-bit word, addresses 12 to 18 bits (30 on some).
-- `CHAR_BIT`: 9 (Multics / UNIVAC ASCII), 7, or 6 (FIELDATA / BCD); `sizeof(int)`
+- `CHAR_BIT`: 9 (Multics / UNIVAC ASCII), 7, or 6 (FIELDATA / BCD). `sizeof(int)`
   is one word.
 - **Ones' complement** (UNIVAC) or **sign-magnitude** (IBM 7090): `-0` exists,
   `INT_MIN == -INT_MAX`, `~0 != -1`.
@@ -204,7 +204,7 @@ table indices.
 | Mode | Data pointer | `intptr_t` / `uintptr_t` | `size_t` | `ptraddr_t` / `vaddr_t` |
 |---|---|---|---|---|
 | **Pure-capability (purecap)** | **128 bits** (+ 1 out-of-band tag bit) | **128 bits** | 64 | 64 (address only) |
-| **Hybrid** | 64; `__capability`: 128 | 64; `__intcap_t`: 128 | 64 | 64 |
+| **Hybrid** | 64, `__capability`: 128 | 64, `__intcap_t`: 128 | 64 | 64 |
 
 In purecap, `sizeof(void*) == 16`, `long` stays 64 (LP64), and
 `intptr_t != size_t` in width. A pointer round trip through a plain integer
@@ -240,9 +240,9 @@ GCC / Clang: `gcc -dM -E - </dev/null`. z/OS: `c89 -Wc,"LIST"`. IBM i:
   `sizeof(void*)`.
 - `long` ↔ `int` is equal width on ILP32, LLP64, 16-bit and IBM i models, and
   differs on LP64, ILP64, Cray and 36-bit machines.
-- `int` is 16 bits on DOS, Win16, 8/16-bit micros and some 68k compilers; 64 bits
-  on UNICOS; 36 or 48 bits on word machines.
-- `size_t` is 16 bits in the small DOS models; 32 on wasm32 and z/OS 31-bit; 64
+- `int` is 16 bits on DOS, Win16, 8/16-bit micros and some 68k compilers. 64 bits
+  on UNICOS. 36 or 48 bits on word machines.
+- `size_t` is 16 bits in the small DOS models. 32 on wasm32 and z/OS 31-bit. 64
   elsewhere.
 - IBM i P128 and CHERI purecap: pointer-to-integer casts do not exist or lose
   the tag, so `intptr_t` reasoning is invalid.

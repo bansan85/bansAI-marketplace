@@ -1,12 +1,13 @@
 # Writing style — all deliverables (L1 to L6)
 
-Who reads: a good software developer, about 10 years of experience, who does not know this project. In a few weeks they will be an expert; today they need a map, not the details. The documents must be pleasant to read.
+Who reads: a good software developer, about 10 years of experience, who does not know this project. In a few weeks they will be an expert. Today they need a map, not the details. The documents must be pleasant to read.
 
 ## Language
 
 - Short sentences (about 20 words at most, one idea each), active voice, no idioms, no irony.
 - Technical level of a senior engineer: standard terms (mutex, CRTP, translation unit…) stay as they are, and are not explained. What is specific to the project (its domain words, its own names) is explained at first use in a few words, or linked to the glossary if there is one.
 - Exception: when the pages complete an existing documentation tree written in another language, keep that language (SKILL.md rule 7) with the same plain style.
+- No semicolon. Use a period, comma, or colon.
 
 ## Tone
 
@@ -16,7 +17,7 @@ Who reads: a good software developer, about 10 years of experience, who does not
 ## Shape
 
 - Open each section with 1 or 2 sentences that state its main finding. Details come after.
-- Prefer a small diagram or a short table to a long list. A list has at most 7 items; a paragraph at most 5 sentences.
+- Prefer a small diagram or a short table to a long list. A list has at most 7 items, and a paragraph at most 5 sentences.
 
 ## Architecture, not implementation
 

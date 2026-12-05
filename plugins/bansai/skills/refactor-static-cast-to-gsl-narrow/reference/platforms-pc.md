@@ -83,7 +83,7 @@ not the CPU: 32 bits on ILP32 (including x32, arm64ilp32, arm64_32, MIPS n32),
 64 bits on LP64 and LLP64.
 
 - On x32 / arm64ilp32 / arm64_32: 64-bit CPU, but `size_t`, `long` and pointers
-  are 32 bits; `long long`, `intmax_t` stay 64 bits.
+  are 32 bits. `long long`, `intmax_t` stay 64 bits.
 - `PTRDIFF_MAX` can be below `SIZE_MAX / 2`: on GCC/Clang an object is at most
   `PTRDIFF_MAX` bytes.
 - Never assume `sizeof(size_t) == sizeof(long)`.
@@ -93,12 +93,12 @@ not the CPU: 32 bits on ILP32 (including x32, arm64ilp32, arm64_32, MIPS n32),
 | Platform | `wchar_t` |
 |---|---|
 | Windows (MSVC, clang-cl, MinGW-w64, Cygwin) | **16 bits unsigned** (UTF-16) |
-| Linux x86 / x86-64 / PowerPC / RISC-V / MIPS / s390; macOS / iOS; FreeBSD / OpenBSD / NetBSD | 32 bits **signed** (`int`) |
+| Linux x86 / x86-64 / PowerPC / RISC-V / MIPS / s390, macOS / iOS, FreeBSD / OpenBSD / NetBSD | 32 bits **signed** (`int`) |
 | Linux ARM32 / AArch64 | 32 bits **unsigned** |
 | Android (Bionic) | 32 bits, signedness follows the architecture (ARM unsigned, x86 signed ≈) |
 | `-fshort-wchar` | 16 bits unsigned |
 
-`wint_t`: MSVC `unsigned short` (16); glibc and musl `unsigned int` (32);
+`wint_t`: MSVC `unsigned short` (16). glibc and musl `unsigned int` (32).
 macOS / BSD `int` (32). `char8_t`, `char16_t`, `char32_t`: 8, 16, 32 bits
 unsigned-representation (same as `unsigned char`, `uint_least16_t`,
 `uint_least32_t`). A 16-bit `wchar_t` cannot hold a full Unicode code point.
@@ -107,13 +107,13 @@ unsigned-representation (same as `unsigned char`, `uint_least16_t`,
 
 | Type | Width |
 |---|---|
-| `time_t` | Linux/Android 32-bit: **32** (unless glibc ≥ 2.34 with `-D_TIME_BITS=64`, which needs `-D_FILE_OFFSET_BITS=64`); musl ≥ 1.2: 64; 64-bit Linux/macOS/Android: 64; MSVC: 64 (32 with `_USE_32BIT_TIME_T`); FreeBSD ≥ 12, OpenBSD ≥ 5.5, NetBSD ≥ 6: 64 |
+| `time_t` | Linux/Android 32-bit: **32** (unless glibc ≥ 2.34 with `-D_TIME_BITS=64`, which needs `-D_FILE_OFFSET_BITS=64`). musl ≥ 1.2: 64. 64-bit Linux/macOS/Android: 64. MSVC: 64 (32 with `_USE_32BIT_TIME_T`). FreeBSD ≥ 12, OpenBSD ≥ 5.5, NetBSD ≥ 6: 64 |
 | `clock_t` | `long`: 64 on LP64, 32 on ILP32 and Windows |
-| `off_t` | Linux/Android 32-bit: 32 unless `-D_FILE_OFFSET_BITS=64`; LP64, macOS, FreeBSD: 64; **MSVC/MinGW: 32** |
+| `off_t` | Linux/Android 32-bit: 32 unless `-D_FILE_OFFSET_BITS=64`. LP64, macOS, FreeBSD: 64. **MSVC/MinGW: 32** |
 | `ino_t`, `blkcnt_t`, `fsblkcnt_t`, `fpos_t`, `rlim_t` | 32 or 64 depending on `_FILE_OFFSET_BITS` and the ABI |
 | `pid_t`, `uid_t`, `gid_t`, `mode_t` | 32 |
 | `socklen_t` | `unsigned int` (Linux, macOS), `int` (Winsock) |
-| `SOCKET` | `int` (POSIX); **`UINT_PTR`** on Windows (32 on Win32, 64 on Win64) |
+| `SOCKET` | `int` (POSIX), **`UINT_PTR`** on Windows (32 on Win32, 64 on Win64) |
 | `pthread_t` | `unsigned long` (Linux, 8 on LP64, 4 on ILP32), pointer (macOS, BSD) |
 | `sig_atomic_t` | `int` (32) |
 
@@ -158,7 +158,7 @@ watchOS arm64_32: ILP32 on a 64-bit CPU. iOS armv7: ILP32. `int64_t` =
   absent. The host `long` (32 bits on Windows) is not the OpenCL `long`: use
   `cl_int`, `cl_long`, `cl_ulong`.
 - **CUDA / HIP / SYCL**: host code follows the host ABI (Windows `long` 32,
-  Linux `long` 64); device code follows the host ABI for `long` and `size_t`.
+  Linux `long` 64). Device code follows the host ABI for `long` and `size_t`.
   `char` is signed on NVIDIA devices (follows the host compiler).
 - **Metal (MSL)**: `short` 16, `int` 32, `long` / `ulong` 64, pointers 64 bits.
 
@@ -174,11 +174,11 @@ MSVC: `_WIN64`, `_M_X64`, `_M_ARM64`, `_M_IX86`, `_NATIVE_WCHAR_T_DEFINED`.
 
 - `size_t`, `ptrdiff_t`, `intptr_t` → 32-bit or `int`: narrowing as soon as one
   selected target is 64-bit.
-- `long` → `int` narrows on LP64; `long` and `int` have equal widths on
+- `long` → `int` narrows on LP64. `long` and `int` have equal widths on
   Windows and ILP32. `unsigned long` → `unsigned int`, same.
 - `int64_t` → `long` is a no-op on Linux LP64 and a narrowing on ILP32 and
   Windows. `uint32_t` → `long` is value-preserving on LP64 only.
-- `DWORD`, `UINT`, `ULONG` are always 32 bits; `DWORD_PTR`, `ULONG_PTR`,
+- `DWORD`, `UINT`, `ULONG` are always 32 bits. `DWORD_PTR`, `ULONG_PTR`,
   `SIZE_T`, `WPARAM` follow the pointer width.
 - `wchar_t` → `char16_t`: no-op on Windows, narrowing where `wchar_t` is 32 bits.
 - `time_t` and `off_t` can be 32 bits: casts to or from 64-bit types are not

@@ -120,7 +120,7 @@ All three of `tests`, `fuzz` and `status` are mandatory, for every status.
 
 - `status`: `fixed`, `already-fixed`, `not-reproducible`, `abandoned` or
   `commit-failed`. One line per bug of the block if they differ. Say whether
-  the bug was fixed successfully; if not, explain why.
+  the bug was fixed successfully. If not, explain why.
 - `commit`: short hash (for `fixed`).
 - `files`: the files changed or added.
 - `tests`: the regression tests added, and for each one an explicit

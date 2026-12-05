@@ -13,12 +13,12 @@ description: >-
 
 You are a senior C++ reviewer. Find **real bugs** in C/C++ code by reading it
 and reasoning about it, **without running** a compiler, sanitizer, linter, or
-tests. Produce a **markdown report** of numbered findings sorted by **impact**; do not
+tests. Produce a **markdown report** of numbered findings sorted by **impact**. Do not
 modify the code and do not commit.
 
 The focus is on what an LLM review sees better than a linter: **logic,
 ownership, subtle lifetime issues, violated invariants, API misuse, races,
-edge cases**. A linter sees the form; this skill hunts for substance.
+edge cases**. A linter sees the form. This skill hunts for substance.
 
 This skill is **generic and portable**: no path, branch, tool, or domain is
 hardcoded. It detects everything from the current repository.
@@ -106,7 +106,7 @@ State the chosen base in the report header.
 Don't report **any** bug in third-party/generated/build code. Rely on what
 git knows:
 
-- **`git ls-files`** = tracked code; treat any **`.gitignore`-d** path as a
+- **`git ls-files`** = tracked code. Treat any **`.gitignore`-d** path as a
   candidate for exclusion.
 - **Submodules**: read `.gitmodules` (`git submodule status`). Third-party
   code → excluded like a dependency.
@@ -120,7 +120,7 @@ Debug/ Release/ x64/ .vs/ install/
 vcpkg/ vcpkg_installed/ conan/ .conan/
 third_party/ thirdparty/ third-party/ external/ extern/ vendor/ deps/
 node_modules/ .git/
-subprojects/   (Meson: exclude; only analyze code maintained in this repo)
+subprojects/   (Meson: exclude. Only analyze code maintained in this repo)
 ```
 
 Also exclude **generated sources** (`*.pb.cc`/`*.pb.h`, Qt moc, flatbuffers,
@@ -156,7 +156,7 @@ sanitizer/linter/static-analysis step actually invoked in CI, strict
 compiler warnings actually enabled): **do not even search for it** — the
 external tool already does that job for you. If you happen to notice such
 an issue anyway while analyzing something else, **do not report it
-either**; it would only duplicate what the external tool already flags, and
+either**. It would only duplicate what the external tool already flags, and
 the report should stay focused on what only an LLM review adds (logic,
 ownership, lifetime, races, edge cases — §A–F in `reference/analysis-grid.md`).
 
@@ -194,7 +194,7 @@ doubt survives, **report the finding** rather than staying silent (see
    finding you didn't investigate.
    Also collect, as you go, the **exact locations** backing each step of the
    reasoning — they become the finding's numbered references (see
-   `reference/report-format.md`, § "References"); a dependency or generated
+   `reference/report-format.md`, § "References"). A dependency or generated
    file is a valid **reference** even though it can never be a bug **site**.
 6. **Splitting up the analysis** — see §4bis. As soon as subagents are
    available and the scope is a **folder** or the **whole repo**, the
@@ -254,7 +254,7 @@ category:
 
 → **3 groups** by default. Only launch the **Concurrency** subagent if the
 code is **actually multithreaded** (presence of `std::thread`/`std::async`/
-a pool/`std::mutex`/`std::atomic`… spotted while scoping); otherwise, **don't
+a pool/`std::mutex`/`std::atomic`… spotted while scoping). Otherwise, **don't
 launch it**. Don't merge groups further: a single "all bugs" agent would
 lose the focus that makes fan-out valuable.
 
@@ -276,7 +276,7 @@ its batch, so **cross-file / contrast** bugs are missed — and a stronger
 model **won't fix that**, since the missing information is outside its
 context. Mandatory mitigations: **group similar files** in the same batch
 (families worth comparing together: same patterns, a helper + its callers,
-overloads of the same API) to preserve as much contrast as possible; and
+overloads of the same API) to preserve as much contrast as possible, and
 **flag** the cross-batch loss explicitly in the report's
 analysis-limitations paragraph.
 
@@ -307,7 +307,7 @@ strongest model.** Only lighten steps that are purely mechanical, where a
 stronger model adds nothing.
 
 > Models named as of writing (Opus/Sonnet/Haiku range) — **revisit** if the
-> lineup changes; reason in tiers instead: strong / mid / light.
+> lineup changes. Reason in tiers instead: strong / mid / light.
 
 | Step | Requirement | Model |
 |---|---|---|
@@ -322,7 +322,7 @@ stronger model adds nothing.
 
 - **In fan-out (§4bis)**: run each subagent on the model from its column
   (analysis-by-angle-group, verification, and consolidation subagents →
-  **Opus**; any scoping/pre-triage subagent → **Haiku**).
+  **Opus**. Any scoping/pre-triage subagent → **Haiku**).
 - **In single-agent mode** (diff, file, medium folder): you **can't** switch
   models mid-run, so the table is **indicative** only — everything runs on
   the session's model. Don't launch a serious audit on a light model. If the
@@ -332,7 +332,7 @@ stronger model adds nothing.
 
 ## 5. Write the report
 
-The full report goes into a **markdown file**; only a **short summary** is
+The full report goes into a **markdown file**. Only a **short summary** is
 shown in the chat. **Always** write the file, even with zero bugs found.
 
 **Read `reference/report-format.md`** for the exact template, the
@@ -351,8 +351,8 @@ format), the "no bug" case, and English labels.
   `2026-06-22-diff.md`, `2026-06-22-parser.md`, `2026-06-22-full-repo.md`.
 
 **Anti-overwrite (mandatory — `Write` silently overwrites)**: before
-writing, (1) `Glob` for `<root>/docs/bug-reports/<date>-<scope>*.md`; (2)
-pick the **first free name**: `<date>-<scope>.md`, then `-2`, `-3`…; (3)
+writing, (1) `Glob` for `<root>/docs/bug-reports/<date>-<scope>*.md`. (2)
+pick the **first free name**: `<date>-<scope>.md`, then `-2`, `-3`…. (3)
 only call `Write` with that name.
 
 ### 5.2 Repo commit hash
@@ -366,7 +366,7 @@ reviewed.
 
 Don't dump the report. Show **only**:
 
-1. the **path** to the written file (clickable markdown link if possible);
+1. the **path** to the written file (clickable markdown link if possible).
 2. the **count by impact category**, grouped and ordered from most to
    least severe (see `reference/report-format.md`).
 
@@ -384,12 +384,12 @@ Don't dump the report. Show **only**:
   (`git`/`Glob`/`Grep`/`Read` for scoping and reading are allowed.)
 - No findings in excluded folders (deps, build, generated, submodules).
 - **Don't** report what an **actually enabled** check turns into an error,
-  and don't even search for it; a disabled check (`-` prefix) **remains**
+  and don't even search for it. A disabled check (`-` prefix) **remains**
   yours to analyze.
-- **Verify reachability** before keeping a finding; if in doubt, **keep
+- **Verify reachability** before keeping a finding. If in doubt, **keep
   investigating** until it's settled (§4.5) — there is **no confidence
   field**.
-- **Every finding ends with its numbered references**; no location left
+- **Every finding ends with its numbered references**. No location left
   inline between parentheses (`reference/report-format.md`).
 - **Never** overwrite a report (procedure §5.1, **absolute** path).
 - With no bugs found, **still** write the report (zero counts + analysis

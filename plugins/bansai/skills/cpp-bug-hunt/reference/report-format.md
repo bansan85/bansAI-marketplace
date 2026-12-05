@@ -62,7 +62,7 @@ is uncertain…
   44  ...
   45  ...
   ```
-  (one bullet + snippet per location if there are several; if there's only
+  (one bullet + snippet per location if there are several. If there's only
   one, drop the bullet and show a single snippet right under the path)
 
 **Reasoning**: the **chain of reasoning** that led you to call this a bug,
@@ -133,7 +133,7 @@ put in parentheses to back a claim becomes a numbered reference.**
 - The same location cited twice within one finding reuses **the same
   number**.
 - Markers are allowed in any prose field of the finding (Reasoning, Trigger
-  scenario, Consequence, Suggested fix); the numbering is shared across all
+  scenario, Consequence, Suggested fix). The numbering is shared across all
   of them.
 
 **The References list**
@@ -144,8 +144,8 @@ put in parentheses to back a claim becomes a numbered reference.**
 - Use a line **range** when the evidence is a block: `src/foo.cpp:68-73` →
   `[src/foo.cpp:68-73](../../src/foo.cpp#L68-L73)`.
 - A reference with **no** line number is only allowed when the evidence is a
-  whole file's absence of something ("no handler anywhere in this file");
-  otherwise always pin the lines.
+  whole file's absence of something ("no handler anywhere in this file").
+  Otherwise always pin the lines.
 
 **Example** — the prose stays readable, the evidence stays checkable:
 
@@ -184,14 +184,14 @@ The path cited is **relative to the repo root**. Since the report lives in
 `docs/bug-reports/`, a clickable markdown link must go **up** two levels
 (`../../<path>`) to resolve correctly, e.g.
 `[src/foo.cpp:42](../../src/foo.cpp#L42)`. The `#L<line>` anchor is only
-honored by some forges and stays indicative; the plain `path:line` pair is
+honored by some forges and stays indicative, and the plain `path:line` pair is
 what matters.
 
 ## Impact categories
 
 Definitions, examples, and severity ordering: `reference/analysis-grid.md`,
 "Impact category" section. Sort findings by those six impact categories in
-that same order (see "Structure and numbering" above); report only the
+that same order (see "Structure and numbering" above). Report only the
 categories that have at least one finding.
 
 ## Categories (A–F)
@@ -202,7 +202,7 @@ each on its own dedicated line, as in the template.
 
 ## Certainty — there is no confidence field
 
-A finding is in the report or it isn't; **never** add a confidence or "to
+A finding is in the report or it isn't. **Never** add a confidence or "to
 confirm" field. See SKILL.md step 5 for the investigation procedure
 (keep investigating until the doubt is resolved or, if it persists, becomes
 the finding's closing point). Never hedge a finding you didn't investigate.
@@ -221,5 +221,5 @@ names, field names (`Reasoning` → "Cheminement", `References` →
 "Références", `Trigger scenario` → "Scénario déclencheur"…) and the
 analysis-limitations label — into the chosen language, while keeping the same six
 impact categories in the same order, the same fields, and the same meaning.
-Reference **numbering and links stay as they are**; only the trailing clause
+Reference **numbering and links stay as they are**. Only the trailing clause
 of each reference entry is translated.

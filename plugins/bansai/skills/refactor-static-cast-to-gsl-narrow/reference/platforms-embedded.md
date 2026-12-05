@@ -30,7 +30,7 @@ Only what decides whether an integer cast can lose a value is kept here.
    large, segmented models).
 5. The `<stdint.h>` typedefs differ between toolchains (section 5).
 6. Integral promotion uses the target `int`. With a 16-bit `int`, `uint16_t`
-   promotes to `unsigned int` and arithmetic wraps at 16 bits; with a 32-bit
+   promotes to `unsigned int` and arithmetic wraps at 16 bits. With a 32-bit
    `int`, `uint16_t` promotes to a signed `int`.
 
 ## 2. Widths by family (bits)
@@ -50,7 +50,7 @@ Only what decides whether an integer cast can lose a value is kept here.
 | HC08 / HCS08 / HC12 / HCS12 | 8 | 16 | 16 | 32 | — / 64 ≈ | 16 (24 paged) |
 | MSP430 (TI cl430) | 8 | 16 | 16 | 32 | 64 | 16 (small), 20 stored on 32 (large) |
 | RL78 (CC-RL) | 8 | 16 | 16 | 32 | 64 | near 16 / far 32 (20 used) |
-| M16C / R8C / H8 / 78K / V850 / RX / RH850 / SH | ≈ 8 | ≈ 16 | 16 (M16C, H8); 32 (RX, V850, SH) | 32 | ≈ 64 | 16 / 32 by model |
+| M16C / R8C / H8 / 78K / V850 / RX / RH850 / SH | ≈ 8 | ≈ 16 | 16 (M16C, H8), 32 (RX, V850, SH) | 32 | ≈ 64 | 16 / 32 by model |
 | Infineon C166 / XC16x (Keil C166) | 8 | 16 | 16 | 32 | — | **16 or 32** (near / far / huge) |
 | TI C2000 C28x (CCS cl2000) | **16** | 16 | 16 | 32 | 64 | **32** (22 used) |
 | TI C54x / C55x ≈ | **16** | 16 | 16 | 32 | 40 (C54x) ≈ / 64 | 16 (23 in C55x large ≈) |
@@ -84,7 +84,7 @@ Notes:
 - **MSP430 (TI)**: large data model: 20-bit pointers stored on 32 bits,
   `size_t` / `ptrdiff_t` 32 bits. Small and restricted: 16 bits. `wchar_t` is
   `unsigned int` (16).
-- **RL78**: far pointer 32 bits (20 used); a far pointer converted to an integer
+- **RL78**: far pointer 32 bits (20 used). A far pointer converted to an integer
   has its high byte at 0.
 - **C166**: pointers 2 bytes (`near`, `sdata`, `bdata`) or 4 bytes (`far`, `huge`,
   `xhuge`, generic).
@@ -95,7 +95,7 @@ Notes:
 |---|---|---|
 | AVR, PIC (XC8, XC16, XC32), 8051 Keil C51 | 8 | signed |
 | MSP430 (TI) | 8 | **unsigned** (`--plain_char=signed` to change) |
-| ARM 32/64 (GCC, armclang, IAR, TI ARM) | 8 | **unsigned** (AAPCS); Apple arm64: signed |
+| ARM 32/64 (GCC, armclang, IAR, TI ARM) | 8 | **unsigned** (AAPCS). Apple arm64: signed |
 | RISC-V | 8 | **unsigned** |
 | PowerPC EABI, Renesas CC-RL / CC-RX | 8 | unsigned ≈ (toolchain-dependent) |
 | C28x (TI) | **16** | signed (COFF), unsigned (EABI) ≈: check `CHAR_MIN` |
@@ -114,7 +114,7 @@ Notes:
 
 | Target | data pointer | function pointer | `size_t` | `ptrdiff_t` |
 |---|---|---|---|---|
-| AVR | 16 | 16 (word); 24 for extended progmem | 16 | 16 |
+| AVR | 16 | 16 (word), 24 for extended progmem | 16 | 16 |
 | PIC XC8 | 8 / 16 / 24 | 16 / 24 | 16 (or 8 ≈) | 16 |
 | MSP430 small | 16 | 16 | 16 | 16 |
 | MSP430 large | 20 (stored 32) | 20 (stored 32) | 32 | 32 |
@@ -152,8 +152,8 @@ Function pointers can differ from data pointers in size or representation
 
 ## 6. Wide characters
 
-`wchar_t`: AVR `int` (16, signed); MSP430 (TI) `unsigned int` (16); C28x `int`
-(COFF) or `long` (EABI); TI ARM and old IAR: 16; arm-none-eabi: 32 (unsigned) ≈.
+`wchar_t`: AVR `int` (16, signed). MSP430 (TI) `unsigned int` (16). C28x `int`
+(COFF) or `long` (EABI). TI ARM and old IAR: 16. arm-none-eabi: 32 (unsigned) ≈.
 `-fshort-wchar` forces 16 bits unsigned.
 
 ## 7. Real values of the target
@@ -166,7 +166,7 @@ avr-gcc -mmcu=atmega328p -dM -E - </dev/null | grep -E '__SIZEOF_|__INT'
 ## 8. What it means for a cast
 
 - With a 16-bit `int` (AVR, MSP430, PIC, 8051, RL78, STM8, Z80, C28x): `int` ↔
-  `uint16_t` is a sign change at equal width, `long` ↔ `uint32_t` too;
+  `uint16_t` is a sign change at equal width, `long` ↔ `uint32_t` too.
   `int` → `uint32_t` / `long` widens but a negative `int` still changes value.
 - `long` is 32 bits on most targets here. Exceptions: 40 bits on C6000 COFF,
   48 bits on DSP56k ≈, 64 bits on AArch64 and RV64.

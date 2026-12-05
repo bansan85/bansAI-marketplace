@@ -12,7 +12,7 @@ description: >-
   be reverted. Trigger for: "replace static_cast with gsl::narrow", "make
   narrowing casts safe", "refactor-static-cast-to-gsl-narrow", "remplace les
   static_cast par gsl::narrow", "sécurise les casts d'entiers". Optional path
-  argument; without it, the whole project. Modifies code and creates a commit.
+  argument. Without it, the whole project. Modifies code and creates a commit.
   Never pushes.
 ---
 
@@ -54,7 +54,7 @@ has fewer bits than the source on at least one selected target (for example
 `size_t` → `uint32_t` on a 64-bit target).
 
 Out of scope, never counted: same signedness and destination as wide or wider
-on every target; `bool`; enums; floating point; pointers; class types.
+on every target, `bool`, enums, floating point, pointers, class types.
 
 ## 1. Ask for the target platforms (first, before anything else)
 
@@ -129,8 +129,8 @@ Read `reference/decision-rules.md` and apply it to every `static_cast` of the
 scope. Keep, for the report:
 
 - per category: `analysed` (every cast of the category that you examined) and
-  `converted`;
-- the number of casts kept, by reason;
+  `converted`.
+- the number of casts kept, by reason.
 - the lists described in step 8, with `file:line`, the cast, its category and
   the reason.
 
@@ -164,7 +164,7 @@ formats the whole repository.
 
 ## 7. Commit
 
-- If nothing was converted, there is nothing to commit; say so.
+- If nothing was converted, there is nothing to commit. Say so.
 - `git add` explicit paths: exactly the files you modified. Never `-A`, `.` or
   `-u`.
 - Invoke the skill `bansai:git-commit-already-added` with the Skill tool. The

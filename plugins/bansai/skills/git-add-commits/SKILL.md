@@ -1,13 +1,13 @@
 ---
 name: git-add-commits
-description: Stage pending working-tree changes and commit them, splitting the work into several atomic commits when it covers more than one unrelated concept (e.g. a CI script tweak and two unrelated new functions land together). Use when the user says something like "git add / git commit", asks to commit the current changes, or to commit what this conversation just changed. Scopes the commit to files this conversation modified or created, if any; otherwise to every pending change in the working tree — an explicit scope named by the user always wins over both. Anything already staged before this skill runs is, by design, committed first and untouched as one single commit of its own. Delegates the actual commit-message drafting to git-commit-already-added for every commit it creates — this skill only decides what goes in the index. Do not use when the user has already staged exactly the content they want committed and only needs a message: use git-commit-already-added directly for that.
+description: Stage pending working-tree changes and commit them, splitting the work into several atomic commits when it covers more than one unrelated concept (e.g. a CI script tweak and two unrelated new functions land together). Use when the user says something like "git add / git commit", asks to commit the current changes, or to commit what this conversation just changed. Scopes the commit to files this conversation modified or created, if any. Otherwise to every pending change in the working tree — an explicit scope named by the user always wins over both. Anything already staged before this skill runs is, by design, committed first and untouched as one single commit of its own. Delegates the actual commit-message drafting to git-commit-already-added for every commit it creates — this skill only decides what goes in the index. Do not use when the user has already staged exactly the content they want committed and only needs a message: use git-commit-already-added directly for that.
 ---
 
 # Git add + commit
 
 Turn pending changes into one or more commits, each atomic with respect to
 the feature or fix it contains. This skill decides **what to stage and in
-how many commits**; it never drafts commit messages itself — steps 3 and 6
+how many commits**. It never drafts commit messages itself — steps 3 and 6
 hand every message to **git-commit-already-added**.
 
 Two rules govern every git command below, and every command you add:
@@ -23,7 +23,7 @@ Two rules govern every git command below, and every command you add:
   `fatal: pathspec ... did not match any files`. Without `-uall` a new
   directory collapses to a single `dir/` entry, hiding every file inside
   it from the scope check in step 4. Porcelain paths are relative to the
-  repository root; plain `git status -s` paths are not.
+  repository root. Plain `git status -s` paths are not.
 
 ## 1. Check the repository state
 
@@ -63,7 +63,7 @@ anything:
 - **An explicit commit count wins.** "make it one commit" or "split it in
   two" overrides the partition of step 5. When the user asks for a single
   commit but the changes cover several concepts, commit them together
-  anyway and say so in the report; `git-commit-already-added` will give
+  anyway and say so in the report. `git-commit-already-added` will give
   each concept its own numbered paragraph.
 - **What the user cannot override is step 3.** Pre-staged content is
   committed on its own, always. If they object, they can unstage it and
@@ -124,16 +124,16 @@ Unless step 2 established an explicit scope, which replaces this one:
 
 One group per **concept**: the minimal, coherent set of changes that
 answers one single change intention — what an atomic commit would contain
-on its own. Two different bug fixes are two concepts; a config edit and an
-unrelated one-line code change are two concepts; refactoring a function
+on its own. Two different bug fixes are two concepts. A config edit and an
+unrelated one-line code change are two concepts. Refactoring a function
 and adapting all its callers is one concept. (Mirrors the definition in
-step 2 of `../git-commit-already-added/SKILL.md`; duplicated
+step 2 of `../git-commit-already-added/SKILL.md`, duplicated
 here so this skill works standalone.)
 
 - Decide groupings from the actual diff content (`git diff` for tracked
   paths, file contents for untracked ones), not from file names or
   directories alone. Two unrelated new functions added to the same file
-  are two concepts; a CI script tweak and an application-code change are
+  are two concepts. A CI script tweak and an application-code change are
   normally two concepts even if the user made them in the same sitting.
 - Only split when the concepts are genuinely independent. When in doubt,
   keep changes together rather than splitting speculatively.
@@ -179,7 +179,7 @@ For each group, in the order decided above:
    - To leave out a **removed** line, turn its `-` into a leading space so
      it becomes context. Deleting the `-` line instead makes the whole
      patch fail to apply.
-   - Leave the `index <old>..<new>` line alone; git recomputes it.
+   - Leave the `index <old>..<new>` line alone. Git recomputes it.
    - Delete the patch file once applied.
 
 2. **Verify and scan in one read**: run `git diff --cached` in full — not

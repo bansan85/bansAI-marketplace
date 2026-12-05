@@ -53,7 +53,7 @@ several skills match, ask.
 
 Apply the rewritten files directly (Write/Edit) to the target skill. Don't
 dump the full content in the chat — the diagnosis and the numeric summary
-are enough. Leave the changes in the working tree; only commit if explicitly
+are enough. Leave the changes in the working tree. Only commit if explicitly
 asked.
 
 ## Authoring axis (read cost)
@@ -96,7 +96,7 @@ asked.
   rewrite itself, which must stay with the agent that read the whole skill.
   - If a subagent is justified elsewhere in the audited skill, check whether
     the default model is actually needed: a lighter model fits a mechanical,
-    low-judgment extraction/search task; keep a stronger model for a task
+    low-judgment extraction/search task. Keep a stronger model for a task
     that needs judgment or fine synthesis. Also spell out the query passed
     to the subagent: exactly what it must return, what to ignore, and the
     minimal output format expected (no detailed report if a short status

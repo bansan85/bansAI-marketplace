@@ -1,26 +1,26 @@
 # L1 — factual architecture analysis
 
-Read when Step 3 starts; skipped with Steps 3–4 when L1 is reused (SKILL.md, Step 0). SKILL.md's rules apply, in particular rule 1 (factual), rule 2 (architecture, not implementation), rule 3 (sources read once) and rule 5 (evidence). Also read `${CLAUDE_SKILL_DIR}/reference/writing-style.md` and apply it: plain English, friendly tone, no detail lists. The orchestrator and each L1 writer subagent read this file.
+Read when Step 3 starts. Skipped with Steps 3–4 when L1 is reused (SKILL.md, Step 0). SKILL.md's rules apply, in particular rule 1 (factual), rule 2 (architecture, not implementation), rule 3 (sources read once) and rule 5 (evidence). Also read `${CLAUDE_SKILL_DIR}/reference/writing-style.md` and apply it: plain English, friendly tone, no detail lists. The orchestrator and each L1 writer subagent read this file.
 
 Goal: let a good developer who does not know the project understand how it is built, in one pleasant read. Length: 2,000 to 6,000 words depending on the project, diagrams not counted.
 
 ## Step 3 — Cross-cutting synthesis
 
 From `inventory.md`, `graph.md`, `batch-root.md` and the `batch-*.md` files only (rule 3), write `<work>/synthesis.md`: compact (about 1,500 words), the common source of the L1 writers (and of L2), one heading per item:
-- mission and scope: as documented (root), otherwise deduced from the public API (F2) and marked "to validate";
-- module map: for each module, targets and type, level, role (F1), subsystem;
-- dependencies: build declarations compared with includes (share coming from interfaces, F3), gaps between declared visibility and usage, cycles, levels;
-- architectural style: signals from the reference below found in the graph and the batches; for each style identified, the main modules, their targets and the links between them (the content of its diagram); a style without its signals is not named: "no dominant style";
-- main flows (1 to 3): chain the batches' flow entries and exits (F24, F12) from trigger to result, step by step in plain words, with the rule or unit that helps to understand the algorithm; a missing link is "not observable";
-- runtime view: executables, processes, and how they communicate (build, F11, F12);
-- hardware view, embedded only: memory map, peripherals, interrupts, RTOS tasks, timing constraints (root, F27);
-- cross-cutting concepts: the 3 to 6 that shape the whole project, with their observable facts; the others are left for L2;
-- shared mutable state (F12), error model per boundary and contracts between modules (F10, F28), with counts and the main cases; they fill L1 §4.4 and §4.6 and feed L2
-- structuring decisions (build type, error model, concurrency model, shared mutable state, genericity, ownership…), with their documented justification or "not documented": not in L1, used by L2;
-- recurring patterns and communication mechanisms between modules;
-- multiple responsibilities and duplications, consolidated at project level and described without labels (L2);
-- GUI: each GUI and its main windows;
-- L1 §6 is always written; L1 §3.5 (hardware) and §7 (GUI) shrink to a "not applicable" line when there is no embedded target or no GUI.
+- mission and scope: as documented (root), otherwise deduced from the public API (F2) and marked "to validate".
+- module map: for each module, targets and type, level, role (F1), subsystem.
+- dependencies: build declarations compared with includes (share coming from interfaces, F3), gaps between declared visibility and usage, cycles, levels.
+- architectural style: signals from the reference below found in the graph and the batches. For each style identified, the main modules, their targets and the links between them (the content of its diagram). A style without its signals is not named: "no dominant style".
+- main flows (1 to 3): chain the batches' flow entries and exits (F24, F12) from trigger to result, step by step in plain words, with the rule or unit that helps to understand the algorithm. A missing link is "not observable".
+- runtime view: executables, processes, and how they communicate (build, F11, F12).
+- hardware view, embedded only: memory map, peripherals, interrupts, RTOS tasks, timing constraints (root, F27).
+- cross-cutting concepts: the 3 to 6 that shape the whole project, with their observable facts. The others are left for L2.
+- shared mutable state (F12), error model per boundary and contracts between modules (F10, F28), with counts and the main cases. They fill L1 §4.4 and §4.6 and feed L2
+- structuring decisions (build type, error model, concurrency model, shared mutable state, genericity, ownership…), with their documented justification or "not documented": not in L1, used by L2.
+- recurring patterns and communication mechanisms between modules.
+- multiple responsibilities and duplications, consolidated at project level and described without labels (L2).
+- GUI: each GUI and its main windows.
+- L1 §6 is always written, and L1 §3.5 (hardware) and §7 (GUI) shrink to a "not applicable" line when there is no embedded target or no GUI.
 
 ## Step 4 — Writing L1
 
@@ -28,13 +28,13 @@ Write `architecture-analysis.md` at its location (SKILL.md, "Deliverables") foll
 
 ## Cross-cutting concepts — facts for §4.1
 
-Keep only the concepts applicable to the project's nature. L1 §4.1 presents only the 3 to 6 main ones that are really used and explain the project as a whole (security and privacy go to §12); L2 assesses all of them from the facts below, detailed by the brief's facets; verdict criteria are in `report-2.md`.
+Keep only the concepts applicable to the project's nature. L1 §4.1 presents only the 3 to 6 main ones that are really used and explain the project as a whole (security and privacy go to §12). L2 assesses all of them from the facts below, detailed by the brief's facets. Verdict criteria are in `report-2.md`.
 
 | Concept | Facts (source) |
 |---|---|
 | SRP | responsibilities of each structuring class or module (F1) |
 | OCP, LSP, ISP, YAGNI, KISS, Law of Demeter, DDD, API-first / Contract-first | F15 |
-| DIP | direction of dependencies between levels (graph); dependency on abstractions or on concrete classes (F3, F14) |
+| DIP | direction of dependencies between levels (graph), dependency on abstractions or on concrete classes (F3, F14) |
 | DRY | elements doing the same thing (F16) |
 | Security by Design | trust boundaries, isolation of sensitive processing (F21) |
 | Privacy by Design | only if personal data is identifiable: where it flows, where it is isolated (F21) |
@@ -78,7 +78,7 @@ Keep only the concepts applicable to the project's nature. L1 §4.1 presents onl
 |---|---|
 | §3.1 | Component flowchart of the modules, always: modules grouped by subsystem, arrows = dependencies |
 | §3.2 | One diagram per architectural style identified: the main modules, the targets they hold, the links between them. No style identified: no diagram |
-| §3.3 | One diagram per flow: sequence diagram, activity-style flowchart (`subgraph` lanes, like BPMN), or state diagram; the choice is yours, the aim is that the reader understands the algorithm at a glance |
+| §3.3 | One diagram per flow: sequence diagram, activity-style flowchart (`subgraph` lanes, like BPMN), or state diagram. The choice is yours, and the aim is that the reader understands the algorithm at a glance |
 | §4.2 | Interdependency graph of the modules, edges with their number of includes, levels from top to bottom |
 | §5.3 | One diagram that gathers all the circular dependencies. No cycle: no diagram |
 | §4.1 | Optional, when a concept is long to explain in text |
@@ -86,7 +86,7 @@ Keep only the concepts applicable to the project's nature. L1 §4.1 presents onl
 
 ## Skeleton
 
-The `←` marks give the data source; they do not appear in the report. A part is written from its sources only (SKILL.md rule 3). The "§n" references in SKILL.md and in the other `reference/` files follow this numbering: changing it requires updating them.
+The `←` marks give the data source. They do not appear in the report. A part is written from its sources only (SKILL.md rule 3). The "§n" references in SKILL.md and in the other `reference/` files follow this numbering: changing it requires updating them.
 
 ```markdown
 # Architecture analysis: [project]
@@ -101,7 +101,7 @@ Commit: `[sha]` (branch, clean | modified tree) or "unversioned repository" · D
 
 ## 2. Context and scope ← inventory, build, root, graph, F13
 ### Repository structure
-[the "Repository tree" of the inventory as a `tree` drawing in a code block, 30 lines at most, a short `# comment` after the main folders; third-party and generated folders marked]
+[the "Repository tree" of the inventory as a `tree` drawing in a code block, 30 lines at most, a short `# comment` after the main folders. Third-party and generated folders marked]
 ### Build systems
 [one line per build system: name and version, where it starts, what it builds (number of targets, presets)]
 ### External dependencies
@@ -115,15 +115,15 @@ Commit: `[sha]` (branch, clean | modified tree) or "unversioned repository" · D
 ### 3.2 Architectural style ← graph (levels), batches, signals from SKILL.md's reference
 [per style identified: the signals seen and where (a short paragraph), then its diagram]
 ### 3.3 Main flows ← batches (F24, F12)
-[1 to 3 flows, each: its goal in one sentence; what triggers it; the steps in order, one plain line each, saying which module does what; the rule or unit that helps to understand the algorithm, if any; the example that runs it, if any; its diagram. Written for a reader who discovers the project: the algorithm, not its implementation]
+[1 to 3 flows, each: its goal in one sentence, what triggers it, the steps in order (one plain line each, saying which module does what), the rule or unit that helps to understand the algorithm (if any), the example that runs it (if any), and its diagram. Written for a reader who discovers the project: the algorithm, not its implementation]
 ### 3.4 Runtime view ← build, batches (F11, F12)
 [what runs: executables, loaded libraries and plugins, processes, and how they communicate. Threads inside a module: §6.1]
 ### 3.5 Hardware view ← root (linker script, RTOS configuration), batches (F27)
 [embedded only, otherwise a single "not applicable" line. Tables, each row sourced `file:line`:
-- memory map: region | address range | content (`.isr_vector`, `.text`, `.data`, `.bss`, heap, stack) | size — from the linker script;
-- peripherals: peripheral | base address | key registers | role | driver | datasheet or reference manual section, if cited in the code;
-- interrupts: vector | handler | priority | role | data shared with the main context or tasks | protection observed, or "none observed";
-- RTOS tasks: task | priority | period or trigger | stack; synchronization objects and the tasks sharing them;
+- memory map: region | address range | content (`.isr_vector`, `.text`, `.data`, `.bss`, heap, stack) | size — from the linker script.
+- peripherals: peripheral | base address | key registers | role | driver | datasheet or reference manual section, if cited in the code.
+- interrupts: vector | handler | priority | role | data shared with the main context or tasks | protection observed, or "none observed".
+- RTOS tasks: task | priority | period or trigger | stack. Synchronization objects and the tasks sharing them.
 - timing constraints stated in code or comments]
 
 ## 4. Architecture principles
@@ -134,7 +134,7 @@ Commit: `[sha]` (branch, clean | modified tree) or "unversioned repository" · D
 ### 4.3 Boundaries and internal APIs ← graph (effective interface), batches
 [per module, or per group of similar modules: what it offers, what it hides, how the others reach it, in one or two sentences. No list of headers]
 ### 4.4 Error handling ← batches
-[the project-wide model in one paragraph; a module is mentioned only where it differs; where an exception cannot cross a boundary (C API, shared library), say so. Then one short paragraph on the contracts between modules, as counts: how many are enforced by a type, checked at run time, or only stated. No list]
+[the project-wide model in one paragraph. A module is mentioned only where it differs. Where an exception cannot cross a boundary (C API, shared library), say so. Then one short paragraph on the contracts between modules, as counts: how many are enforced by a type, checked at run time, or only stated. No list]
 ### 4.5 Configuration and technical cross-cutting concerns ← batches
 [logging, configuration, allocation, instrumentation: one short paragraph each, only those that exist]
 
@@ -146,13 +146,13 @@ Commit: `[sha]` (branch, clean | modified tree) or "unversioned repository" · D
 [public and private headers, Pimpl]
 ### 5.2 Namespaces ← batches
 ### 5.3 Circular dependencies ← graph
-[one diagram that gathers all cycles (modules; files inside a module when there are few), then one sentence per cycle. No cycle: one line]
+[one diagram that gathers all cycles (modules, and files inside a module when there are few), then one sentence per cycle. No cycle: one line]
 ### 5.4 Build structure, packaging and installation ← inventory (targets, options), build, root, batches
-[how targets are organized, install rules, exported package, distributed artifacts; build options, scripts and CI of the build, and the inconsistencies seen between them]
+[how targets are organized, install rules, exported package, distributed artifacts. Build options, scripts and CI of the build, and the inconsistencies seen between them]
 
 ## 6. Application core (backend) ← batches
 ### 6.1 Concurrency and asynchrony
-[a table: module | what it does with threads, tasks or asynchrony (one line; "none" counts). GUI modules included. No private variables]
+[a table: module | what it does with threads, tasks or asynchrony (one line, "none" counts). GUI modules included. No private variables]
 ### 6.2 Persistence and data formats
 
 ## 7. Presentation (GUI) ← batches
@@ -173,7 +173,7 @@ Commit: `[sha]` (branch, clean | modified tree) or "unversioned repository" · D
 [presence, location, framework, place in the build and in CI, modules included or not by the tests — without reading them]
 
 ## 11. Architecture documentation ← inventory, batches
-[presence; content and match with the code, without judging whether it is up to date; share of public headers with API documentation comments (F22)]
+[presence, content and match with the code (without judging whether it is up to date), and share of public headers with API documentation comments (F22)]
 
 ## 12. Security and privacy (architecture only) ← batches
 [trust boundaries, isolation of sensitive processing, personal data if any (F21)]
