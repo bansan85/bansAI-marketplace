@@ -1,6 +1,6 @@
 # L3 to L6 — project documentation
 
-Read in Step 0 when the documentation is requested (layers question, Guides facts), then applied in Steps 7 to 9. SKILL.md's rules still apply, in particular rule 1 ("to validate"), rule 4 (complete without overwriting) and rule 7 (language). Also apply `writing-style.md`: plain English, friendly tone, a reader who does not know the project, no tests mentioned (the only exception: the commands that build and run the checks, in the developer guides). Goal: documentation true to the code, verifiable, useful to distinct audiences (management, newcomers, developers, integrators, maintainers). A page without real material is not created; a section without content is not written.
+Read in Step 0 when the documentation is requested (layers question, Guides facts), then applied in Steps 7 to 9. SKILL.md's rules still apply, in particular rule 1 ("to validate"), rule 4 (complete without overwriting) and rule 7 (language). Also apply `writing-style.md`: friendly tone, a reader who does not know the project, no tests mentioned (the only exception: the commands that build and run the checks, in the developer guides). Goal: documentation true to the code, verifiable, useful to distinct audiences (management, newcomers, developers, integrators, maintainers). A page without real material is not created; a section without content is not written.
 
 ## Target tree
 

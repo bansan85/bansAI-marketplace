@@ -27,14 +27,12 @@ platform. Any doubt: convert.
 
 ## Rules
 
-- **Language.** Talk to the user in the user's language. Everything that ends
-  up in git MUST be in English: code, comments, commit message.
+- **Language.** Talk to the user in the user's language.
 - Never push, never amend, never rewrite history.
 - The GSL is assumed available. Do not check for the library. The header is
   always `<gsl/narrow>`, added to any file where `gsl::narrow` is used and that
   does not include it yet.
 - Integers only. Enums (including `std::byte`) stay `static_cast`, always.
-- Never modify a test to make it pass.
 
 ## Cast categories
 
@@ -170,7 +168,7 @@ formats the whole repository.
 - `git add` explicit paths: exactly the files you modified. Never `-A`, `.` or
   `-u`.
 - Invoke the skill `bansai:git-commit-already-added` with the Skill tool. The
-  message MUST be in English and describe the refactoring (for example "replace
+  message MUST describe the refactoring (for example "replace
   integer static_cast with gsl::narrow").
 - If a hook or a check rejects the commit, fix the cause once (for example a
   formatting fix, then re-stage your files) and commit again. If it still

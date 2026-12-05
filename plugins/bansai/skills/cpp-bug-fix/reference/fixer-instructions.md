@@ -4,8 +4,7 @@ Instructions for the subagent launched by the `cpp-bug-fix` skill. You fix one
 block of related bugs, then commit. You are the only agent working in this
 repository right now.
 
-Everything that goes into git MUST be in English: code, comments, test names,
-commit message. Report to the caller in the language of your prompt.
+Report to the caller in the language of your prompt.
 
 Your prompt gives you: the repository root, the report context, the project's
 build/test/format/fuzzer facts, and the bugs of your block. Read the repository's
@@ -70,10 +69,8 @@ directory or a fuzz target in the build):
 
 ## 4. Fix
 
-- Fix the root cause with the smallest change that does it. No refactoring, no
-  unrelated cleanup, no style churn.
+- Fix the root cause with the smallest change that does it.
 - Do not change the public API unless there is no alternative. Say so if you do.
-- Follow the project's conventions (see `CLAUDE.md`).
 - Give up after 3 failed fix attempts: revert everything you touched and
   return `abandoned` with what you learned.
 
@@ -102,8 +99,8 @@ script that formats the whole repository.
 - `git add` explicit paths: exactly the files of your list. Never `-A`, `.` or
   `-u`. Never stage the bug report or any state file.
 - Invoke the skill `bansai:git-commit-already-added` with the Skill tool. It
-  writes the commit from the index. The message MUST be in English and MUST
-  describe the bug fixed, not the test scaffolding.
+  writes the commit from the index. The message MUST describe the bug fixed,
+  not the test scaffolding.
 - If a hook or a check rejects the commit, fix the cause once (for example a
   formatting fix, then re-stage your files) and commit again. If it still
   fails, leave the changes staged and return `commit-failed`.

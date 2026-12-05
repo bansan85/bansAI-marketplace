@@ -45,7 +45,7 @@ Vocabulary: *orchestrator* = the agent running this skill; *module* = build unit
 4. **Read-only.** Allowed: Read, Glob, Grep, read-only git, `scripts/arch_facts.py` (a census of files and directives, not an analyzer). Forbidden: building, tests, linters, static analyzers (clang-tidy, cppcheck, IWYU…), even if configured in the repository. Only the deliverables above are written. In existing documentation, complete without overwriting: never delete or rewrite human content, correct only verifiably false facts (line reference, signature, version, dead link); what seems obsolete is reported, not removed. Never commit.
 5. **Evidence.** Every finding and every recommendation cites real files or symbols (`file:line` when useful). What cannot be observed is stated as "not observable". No pattern, style or methodology is asserted without concrete traces. In the documentation, every `file:line`, signature, version or constant comes from a summary or from a file the writer opened, never from memory; this applies in particular to register addresses, interrupt priorities and memory ranges.
 6. **Third-party code.** Submodules, packages and code copied from a third party are external: only the API they expose to the project is described.
-7. **Language.** All deliverables (L1 to L6, `<work>` files) are written in plain English: level of a 16-year-old reader, technical level of a senior developer (`reference/writing-style.md`). Exception: pages that complete an existing documentation tree written in another language keep that language. Questions and the final message are in the language of the user's request. Identifiers, paths, excerpts and diagrams stay in the project's language; the language of identifiers is never a criterion.
+7. **Language.** All deliverables (L1 to L6, `<work>` files) are written in English, at the technical level of a senior developer (`reference/writing-style.md`). Exception: pages that complete an existing documentation tree written in another language keep that language. Questions and the final message are in the language of the user's request. Identifiers, paths, excerpts and diagrams stay in the project's language; the language of identifiers is never a criterion.
 8. **Writing style.** Every deliverable follows `reference/writing-style.md`: friendly and direct, reader who does not know the project, architecture and not implementation (no lists of headers, `.cpp` files or methods), a fact stated once in the section that owns it. Every writer subagent is told to read it.
 
 ## Workflow
@@ -154,7 +154,7 @@ To describe how the architecture is implemented (L1 §8) and assess the patterns
 
 ## Reference — diagrams
 
-For every deliverable. Mermaid by default (rendered natively on GitLab and GitHub); PlantUML only on request. L1's required diagrams are listed in `reference/report-1.md`. Elsewhere, and for L1's optional ones, a diagram is used only if it resolves an ambiguity the text handles poorly:
+For every deliverable. PlantUML only on request. L1's required diagrams are listed in `reference/report-1.md`. Elsewhere, and for L1's optional ones, a diagram is used only if it resolves an ambiguity the text handles poorly:
 - interconnected modules → component flowchart;
 - class hierarchy central to a pattern → classDiagram;
 - temporal flow between modules or actors → sequenceDiagram;
@@ -162,6 +162,6 @@ For every deliverable. Mermaid by default (rendered natively on GitLab and GitHu
 - cycle or coupling to show → graph with highlighting (`classDef`, `linkStyle`);
 - layers or concentric circles → flowchart with one `subgraph` per layer.
 
-A diagram is inserted in the section it illustrates, never in an appendix. No diagram if the structure fits in 2–3 sentences, if it would copy a list, or if it requires extrapolating unobserved elements. Keep it readable: about 15 nodes at most, grouping modules into subsystems above that.
+No diagram if the structure fits in 2–3 sentences, if it would copy a list, or if it requires extrapolating unobserved elements. Above the node limit, group modules into subsystems.
 
 Syntax: labels containing `::`, `<`, `>`, `(`, `)` or spaces go in quotes (`A["core::Engine"]`); templates written `Foo~T~` in a classDiagram; node identifiers without special characters; avoid accented characters in labels when the wording allows it (rendering compatibility).

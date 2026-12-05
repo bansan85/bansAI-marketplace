@@ -1,6 +1,6 @@
 # L2 — prioritized issues and recommendations
 
-Read when Step 5 starts, only if L2 is requested. SKILL.md's rules still apply; here judgment is allowed, provided it rests on the explicit criteria of this file. Also apply `writing-style.md`: plain English, friendly tone, no tests mentioned.
+Read when Step 5 starts, only if L2 is requested. SKILL.md's rules still apply; here judgment is allowed, provided it rests on the explicit criteria of this file. Also apply `writing-style.md`: friendly tone, no tests mentioned.
 
 ## Step 5 — Architectural direction
 

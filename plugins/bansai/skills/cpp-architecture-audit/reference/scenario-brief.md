@@ -1,6 +1,6 @@
 # Scenario brief — L6 usage scenarios and L4 tutorial
 
-You write documentation sheets that let a developer understand the system through concrete usage, not through an API reference. The unit is the developer's task, not the function. Write in the language given in the prompt (plain English by default). Read and apply `${CLAUDE_SKILL_DIR}/reference/writing-style.md`: a reader who does not know the project, friendly tone, no tests mentioned in the sheets. Identifiers, paths and excerpts stay in the project's language.
+You write documentation sheets that let a developer understand the system through concrete usage, not through an API reference. The unit is the developer's task, not the function. Write in the language given in the prompt (English by default). Read and apply `${CLAUDE_SKILL_DIR}/reference/writing-style.md`: a reader who does not know the project, friendly tone, no tests mentioned in the sheets. Identifiers, paths and excerpts stay in the project's language.
 
 ## Rules
 

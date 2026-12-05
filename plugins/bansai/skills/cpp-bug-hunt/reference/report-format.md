@@ -10,8 +10,7 @@ every label (headings, impact-category names, field names) to that language.
 This section applies to **every** finding text, including the text drafted by
 fan-out subagents (SKILL.md §4bis), which becomes the report's text as is.
 
-Write every finding so it's **understandable by a sharp 16-year-old**,
-while keeping the **technical precision of a software engineer with 10
+Write every finding with the **technical precision of a software engineer with 10
 years of experience**. The reader is a competent engineer who does **not**
 know this codebase's architecture — don't lean on internal jargon without
 making it clear from context (name a subsystem or convention the first time
@@ -26,19 +25,6 @@ the snippet already carries the exact names, the prose carries the
 reasoning, and the **References** field carries the precise locations. The
 References field itself is **exempt** from this budget: it's a list of
 pointers, not prose.
-
-**Forbidden constructions** — these rules apply to every prose field of the
-report, with no exception:
-
-- No em dash (—), in any language. Use a period, a colon, a comma or parentheses.
-- Never announce an idea instead of stating it: no "The key point is that", "It is worth noting that", "Here is why", "What matters is". State the idea.
-- No pseudo-cleft sentences: no "What the function does is…", "What matters here is…", "The reason is that…".
-- No emphatic presentative constructions: no "It is the cache that…", "There is a lock that…" used to stress a point.
-- No false detached subordinates: no opening clause ("As…", "Since…", "Once…", "Having…") that only sets the scene, without a real condition, cause or time link to the main clause.
-- No epanorthosis: no self-correction inside a sentence ("X, or rather Y", "X, no, Y").
-- No verbal anaphora: never open two successive sentences or clauses with the same verb.
-- No binary antithesis: no "not X but Y", "X, not Y", "less X than Y", "X rather than Y" to set up a contrast. State the positive claim alone.
-- No announced enumerations: no count or lead-in that announces a list ("There are three triggers:", "The steps are:"). Write the items directly. The count in the header field "Count by impact" is data, not an announcement.
 
 ## Template
 

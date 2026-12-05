@@ -91,8 +91,7 @@ Any doubt: rule 6.
 ## 3. Convert
 
 - `static_cast<T>(expr)` → `gsl::narrow<T>(expr)`, with `T` written exactly as
-  in the original. Keep the surrounding code unchanged: no other refactoring,
-  no cleanup, no style churn.
+  in the original. Keep the surrounding code unchanged.
 - Add `#include <gsl/narrow>` to each file where you now use `gsl::narrow` and
   that does not include it. Insert it where the project's include ordering puts
   it. Do not check that the library exists, it is assumed.

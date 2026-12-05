@@ -49,7 +49,7 @@ Keep only the concepts applicable to the project's nature. L1 §4.1 presents onl
 - **One owner per fact** (table below). Another section links to it ("see §4.2") and does not repeat it. After writing, a fact found twice is kept in its owner only.
 - Section not applicable: one line saying so.
 - Tests are not mentioned outside §10.
-- Diagrams: Mermaid, as required by the next table, placed inside the section they illustrate. Keep each diagram readable: about 15 nodes at most; above that, group modules into subsystems (`subgraph`) and show only the main modules, the rest in a one-line note.
+- Diagrams: as required by the next table. Above the node limit, group modules into subsystems (`subgraph`) and show only the main modules, the rest in a one-line note.
 
 | Topic | Owner section |
 |---|---|

@@ -26,8 +26,7 @@ related bugs, each with a regression test.
 - **The subagent commits by itself**, by invoking
   `/bansai:git-commit-already-added`, so its own context feeds the commit
   message. You never commit.
-- **Language.** Talk to the user in the user's language. Everything that ends
-  up in git MUST be in English: code, comments, test names, commit messages.
+- **Language.** Talk to the user in the user's language.
 - **No reference to the bug report in git.** The report is temporary and will
   not be kept. Code comments, test names, fuzzer corpus names and commit
   messages MUST NOT mention the report, its file name, or a finding number or
