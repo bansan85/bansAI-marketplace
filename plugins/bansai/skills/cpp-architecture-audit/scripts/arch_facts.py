@@ -148,7 +148,7 @@ COND_RE = re.compile(r'^\s*#\s*(ifdef|ifndef|if|elifdef|elifndef|elif)\b(.*)')
 DEFINE_RE = re.compile(r'^\s*#\s*define\s+([A-Za-z_]\w*)')
 GUARD_IF_RE = re.compile(r'^!\s*defined\s*\(?\s*([A-Za-z_]\w*)\s*\)?$')
 GUARD_NAME_RE = re.compile(r'_(?:H|HH|HPP|HXX|INL|INCLUDED)_*$', re.IGNORECASE)
-TODO_RE = re.compile(r'\b(TODO|FIXME|HACK|XXX)\b')
+TODO_RE = re.compile(r'\b(TODO|FIXME|HACK|XXX|shortcut(?=:))\b')
 IDENT_RE = re.compile(r'(?<![\w.])[A-Za-z_]\w*')  # excludes 0x1F, 1UL…
 
 CMAKE_TARGET_COMMANDS = {"add_library": "lib", "add_executable": "exe", "qt_add_library": "lib",
@@ -813,7 +813,7 @@ def parse_file(path):
                     m = IMPORT_RE.match(s)
                     if m and (m.group(1) or m.group(2)):
                         res["imports"].append((m.group(1), m.group(2), no))
-        if "TODO" in s or "FIXME" in s or "HACK" in s or "XXX" in s:
+        if "TODO" in s or "FIXME" in s or "HACK" in s or "XXX" in s or "shortcut:" in s:
             m = TODO_RE.search(s)
             if m:
                 res["todos"].append((m.group(1), no, s[:110]))
@@ -1270,7 +1270,7 @@ def graph(args):
     if not any_cond:
         lines.append("- none")
 
-    lines += ["", "## TODO / FIXME / HACK / XXX markers"]
+    lines += ["", "## TODO / FIXME / HACK / XXX / shortcut: markers"]
     any_todo = False
     budget = 60
     for m in modules:

@@ -70,6 +70,7 @@ Out of scope, because they belong to a code review: RAII, smart pointers, rule o
 - library(ies) and executable(s) separated in the build.
 - external dependencies managed by a package manager or identified submodules, rather than copied code or hard-coded system paths.
 - external dependencies pinned to a version, consistently across manifests, submodules and CI (L1 §2).
+- no external dependency duplicates what the standard library, the platform or another declared dependency already provides.
 - build options, scripts, build instructions and CI consistent with each other: no documented option missing from the build, no CI job on a missing branch or target (L1 §5.4, `batch-root.md`).
 - shared library: symbols exported explicitly (export macro, hidden visibility by default). API/ABI versioned when the binaries are distributed (F5).
 - ownership of objects that cross a module boundary is stated by the type or documented (F9).
@@ -90,8 +91,8 @@ Handle each type individually. Without evidence, write "no debt of this type ide
 
 For each type present:
 - **issues**: the P# concerned.
-- **probable origin**, only if it can be deduced (TODO/FIXME cited by the graph, comment justifying a shortcut, growth visible in the history), never assumed.
-- **deliberate or accidental**, if distinguishable on the same grounds.
+- **probable origin**, only if it can be deduced (TODO, FIXME and shortcut: markers cited by the graph, comment justifying a shortcut, growth visible in the history), never assumed.
+- **deliberate or accidental**, if distinguishable on the same grounds. A `shortcut: <limit>, <upgrade>` marker makes the debt deliberate. It is raised as an issue only when the limit is already crossed (observable in the facets). A marker without an upgrade trigger is tagged `no-trigger` in the debt item: nothing will bring it back.
 - **interest**: how the cost worsens (e.g. each new copy-pasted flow increases the risk of divergence between the copies).
 
 Every debt item is also an issue P#, hence present in the summary table, and in the migration plan if it calls for a structural change.
