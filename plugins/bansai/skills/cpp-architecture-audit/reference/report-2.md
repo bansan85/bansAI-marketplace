@@ -91,8 +91,8 @@ Handle each type individually. Without evidence, write "no debt of this type ide
 
 For each type present:
 - **issues**: the P# concerned.
-- **probable origin**, only if it can be deduced (TODO, FIXME and shortcut: markers cited by the graph, comment justifying a shortcut, growth visible in the history), never assumed.
-- **deliberate or accidental**, if distinguishable on the same grounds. A `shortcut: <limit>, <upgrade>` marker makes the debt deliberate. Its priority is 🟡 while the limit is not crossed (observable in the facets), and higher once it is. A marker without an upgrade trigger is stated as such in the interest: nothing will bring it back.
+- **probable origin**, only if it can be deduced (TODO, FIXME and `shortcut:` markers cited by the graph, other comments justifying a shortcut, growth visible in the history), never assumed.
+- **deliberate or accidental**, if distinguishable on the same grounds. A `shortcut: <limit>, <upgrade>` marker makes the debt deliberate. Its priority is 🟡 until the limit is crossed (observable in the facets), then higher. If the marker names no upgrade trigger, the interest says that nothing prompts a revisit.
 - **interest**: how the cost worsens (e.g. each new copy-pasted flow increases the risk of divergence between the copies).
 
 Every debt item is also an issue P#, hence present in the summary table, and in the migration plan if it calls for a structural change.

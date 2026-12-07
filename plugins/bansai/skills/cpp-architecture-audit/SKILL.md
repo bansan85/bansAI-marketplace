@@ -97,7 +97,7 @@ The script runs with the Bash tool (`python`, else `python3` or `py -3`). Withou
 - effective interface of each module: headers included from other modules (full list above ~250 KB of interfaces).
 - includes from the `tests` module, kept out of the computations above, and modules that no test includes.
 - external dependencies and the modules that include them. Unresolved or ambiguous includes, to be cited as limitations of the method.
-- conditional compilation per module, excluding include guards and `__cplusplus` switches. TODO, FIXME, HACK, XXX and shortcut: markers.
+- conditional compilation per module, excluding include guards and `__cplusplus` switches. TODO, FIXME, HACK, XXX and `shortcut:` markers.
 - 12-month git history: commits per module, most modified files, co-changes between modules.
 
 ## Step 2 — Factual extraction (parallel subagents)
