@@ -1,6 +1,6 @@
 ---
 name: git-commit-already-added
-description: Draft a commit message from content that is already staged (git add) and create or amend the commit. Matches the repository's existing commit style (language, conventional-commit prefix usage, casing, punctuation, title length) inferred from git log. Use when the user asks to commit what is already staged/added, to write or generate a commit message for the current index, or to amend, squash or fixup the staged content into the previous commit, without asking for anything further to be staged. Do not use when files still have to be selected and staged.
+description: Draft a commit message from content that is already staged (git add) and create the commit. Matches the repository's existing commit style (language, conventional-commit prefix usage, casing, punctuation, title length) inferred from git log. Mandatory skill for any commit created by an AI agent: stage the files first, then run this skill before git commit. When the changes may form several commits, call git-add-commits, which stages them, decides the split and calls this skill for each commit.
 ---
 
 # Git commit from already-staged changes
