@@ -1,30 +1,35 @@
 #Requires -Version 7
 <#
 .SYNOPSIS
-Read-only snapshot of a GitLab pipeline.
+Read-only snapshot of the latest pipeline of a GitLab merge request.
 .DESCRIPTION
-Prints one JSON object on stdout: pipeline status, job states, the closure of
-the failed jobs (rerun_set), the jobs to run on the pipeline commit (final_set)
-and the jobs left out (left_out). The trace of each failed job is saved as
+Prints one JSON object on stdout: merge request data, pipeline status, job
+states, the closure of the failed jobs (rerun_set), the jobs to run on the
+pipeline commit (final_set) and the jobs left out (left_out). `pipeline` is null
+when the merge request has no pipeline. The trace of each failed job is saved as
 <LogDir>/<job id>.log. Existing log files are kept, so repeated polls do not
 download them again.
+-PipelineId pins one pipeline of the same project (for example a child
+pipeline, or the pipeline watched since the start). Without it, the latest
+pipeline of the merge request is used.
 .EXAMPLE
-pwsh -NoProfile -File pipeline-state.ps1 -PipelineUrl https://gitlab.example.com/<group>/<project>/-/pipelines/<id> -LogDir <scratchpad>/logs
+pwsh -NoProfile -File pipeline-state.ps1 -MergeRequestUrl https://gitlab.example.com/<group>/<project>/-/merge_requests/<iid> -LogDir <scratchpad>/logs
 #>
 param(
-    [Parameter(Mandatory)][string]$PipelineUrl,
-    [Parameter(Mandatory)][string]$LogDir
+    [Parameter(Mandatory)][string]$MergeRequestUrl,
+    [Parameter(Mandatory)][string]$LogDir,
+    [int]$PipelineId
 )
 $ErrorActionPreference = 'Stop'
 
-if ($PipelineUrl -notmatch '^https://([a-z0-9.-]+)/(.+)/-/pipelines/(\d+)/?$') {
-    throw "Not a pipeline URL: $PipelineUrl"
+if ($MergeRequestUrl -notmatch '^https://([a-z0-9.-]+)/(.+)/-/merge_requests/(\d+)/?$') {
+    throw "Not a merge request URL: $MergeRequestUrl"
 }
 # The token is read from the vault entry named after the host, so it only goes
 # to a host that has its own entry.
 $gitHost = $Matches[1]
 $projectPath = $Matches[2]
-$pipelineId = $Matches[3]
+$mergeRequestIid = $Matches[3]
 
 $headers = @{ 'PRIVATE-TOKEN' = (Get-Secret -Name $gitHost -Vault LocalStore -AsPlainText) }
 $api = "https://$gitHost/api/v4/projects/$([uri]::EscapeDataString($projectPath))"
@@ -40,10 +45,33 @@ function Get-AllPages([string]$Uri) {
     } while ($page)
 }
 
-# --- REST: pipeline, jobs (latest attempt of each job), child pipelines ---
-$pipeline = Invoke-RestMethod -Headers $headers -Uri "$api/pipelines/$pipelineId"
-$jobs = @(Get-AllPages "$api/pipelines/$pipelineId/jobs?include_retried=false")
-$children = @(Get-AllPages "$api/pipelines/$pipelineId/bridges" |
+# --- REST: merge request, pipeline (pinned or latest), jobs (latest attempt of each job), child pipelines ---
+$mergeRequest = Invoke-RestMethod -Headers $headers -Uri "$api/merge_requests/$mergeRequestIid"
+$mergeRequestReport = [ordered]@{
+    iid               = $mergeRequest.iid
+    state             = $mergeRequest.state
+    source_branch     = $mergeRequest.source_branch
+    target_branch     = $mergeRequest.target_branch
+    sha               = $mergeRequest.sha
+    source_project_id = $mergeRequest.source_project_id
+    target_project_id = $mergeRequest.target_project_id
+    web_url           = $mergeRequest.web_url
+}
+if ($PipelineId) {
+    $watchedPipelineId = $PipelineId
+}
+else {
+    $latest = Invoke-RestMethod -Headers $headers -Uri "$api/merge_requests/$mergeRequestIid/pipelines?per_page=100" |
+        ForEach-Object { $_ } | Sort-Object id -Descending | Select-Object -First 1
+    if (-not $latest) {
+        [ordered]@{ merge_request = $mergeRequestReport; pipeline = $null } | ConvertTo-Json -Depth 6
+        return
+    }
+    $watchedPipelineId = $latest.id
+}
+$pipeline = Invoke-RestMethod -Headers $headers -Uri "$api/pipelines/$watchedPipelineId"
+$jobs = @(Get-AllPages "$api/pipelines/$watchedPipelineId/jobs?include_retried=false")
+$children = @(Get-AllPages "$api/pipelines/$watchedPipelineId/bridges" |
         Where-Object { $_.downstream_pipeline } |
         ForEach-Object { $_.downstream_pipeline.web_url })
 
@@ -161,6 +189,7 @@ foreach ($job in @($jobs | Where-Object { $_.status -eq 'failed' })) {
 }
 
 $report = [ordered]@{
+    merge_request   = $mergeRequestReport
     pipeline        = [ordered]@{
         id = $pipeline.id; iid = $pipeline.iid; status = $pipeline.status
         ref = $pipeline.ref; sha = $pipeline.sha; source = $pipeline.source; web_url = $pipeline.web_url
