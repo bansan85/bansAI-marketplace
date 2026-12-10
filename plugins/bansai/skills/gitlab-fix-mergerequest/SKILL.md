@@ -204,11 +204,12 @@ on that pipeline.
 ## 6. Final set (MR mode only)
 
 When `ALL_TERMINAL` shows no failed job, the jobs that ran are green. Run the
-script's `final_set` on this same commit: retry each job of that list. It holds
-the jobs that never reached success on this commit, which are `canceled` or
-`created` jobs, and `skipped` jobs blocked by such jobs. `left_out` holds the
-manual jobs and the jobs excluded by their rules. Report `left_out` and do not
-run it. Restart the monitor loop. A new failure goes back to step 3.
+script's `final_set` on this same commit: retry each job of that list whose
+start is not manual. The list holds the jobs that never reached success on this
+commit, which are `canceled` or `created` jobs, and `skipped` jobs blocked by
+such jobs. `left_out` holds the manual jobs and the jobs excluded by their
+rules. Report `left_out` and do not run it. Restart the monitor loop. A new
+failure goes back to step 3.
 
 The run ends when `ALL_TERMINAL` shows no failed job and `final_set` is empty.
 If that is already true at the first snapshot, report it and stop.
