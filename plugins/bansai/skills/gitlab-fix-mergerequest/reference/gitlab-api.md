@@ -71,16 +71,3 @@ $api = "https://gitlab.example.com/api/v4/projects/$([uri]::EscapeDataString('<g
 Invoke-RestMethod -Headers $headers -Uri "$api/merge_requests/<iid>/pipelines?per_page=100" |
     ForEach-Object { $_ } | Sort-Object id -Descending | Select-Object -First 1 id, status, sha
 ```
-
-Cancel the jobs of a pipeline that are not in the rerun set:
-
-```powershell
-$headers = @{ 'PRIVATE-TOKEN' = (Get-Secret -Name 'gitlab.example.com' -Vault LocalStore -AsPlainText) }
-$api = "https://gitlab.example.com/api/v4/projects/$([uri]::EscapeDataString('<group/sub/project>'))"
-$keep = @('<job name>', '<job name>')
-$waiting = 'created', 'pending', 'running', 'scheduled'
-$jobs = Invoke-RestMethod -Headers $headers -Uri "$api/pipelines/<pipeline id>/jobs?include_retried=false&per_page=100"
-foreach ($job in $jobs | Where-Object { $_.name -notin $keep -and $_.status -in $waiting }) {
-    Invoke-RestMethod -Method Post -Headers $headers -Uri "$api/jobs/$($job.id)/cancel" | Select-Object name, status
-}
-```

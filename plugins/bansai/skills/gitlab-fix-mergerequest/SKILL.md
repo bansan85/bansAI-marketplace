@@ -36,7 +36,7 @@ flowchart TD
     E -->|no| G[Retry final_set on this commit]
     G --> C
     D -->|yes| P[Push, or retry infrastructure failures]
-    P --> K[Find the new pipeline, cancel the jobs outside rerun_set]
+    P --> K[Find the new pipeline, cancel its running jobs outside rerun_set]
     K --> C
 ```
 
@@ -91,18 +91,23 @@ flowchart TD
 Load the Monitor tool with ToolSearch (`select:Monitor`). Run the loop below as
 a PowerShell script in Monitor. It polls every 60 seconds. It prints one
 `FAILED` line per failed job, and the script has already saved that job's log.
-It ends with `ALL_TERMINAL`, or `TIMEOUT` after 6 hours. `$scriptArgs` pins the
-watched pipeline (`-PipelineId` in MR mode, `-PipelineUrl` in no-MR mode), so a
-pipeline created later does not replace it.
+When `$rerunSet` holds a list of job names, it also prints one
+`RUNNING_OUTSIDE_RERUN <name> id=<id>` line per job outside that list that
+starts running. It ends with `ALL_TERMINAL`, or `TIMEOUT` after 6 hours.
+`$scriptArgs` pins the watched pipeline (`-PipelineId` in MR mode,
+`-PipelineUrl` in no-MR mode), so a pipeline created later does not replace it.
 
 ```powershell
 # MR mode:
 $scriptArgs = @('-MergeRequestUrl', '<merge-request-url>', '-PipelineId', <watched pipeline id>)
 # No-MR mode:
 # $scriptArgs = @('-PipelineUrl', '<pipeline-url>')
+# Step 5b: $rerunSet = <rerun_set of the previous pipeline, as job names>
+$rerunSet = $null
 $logDir = '<scratchpad>/logs-<merge-request-iid or pipeline-id>'
 $script = "${CLAUDE_SKILL_DIR}/scripts/pipeline-state.ps1"
 $seen = @{}
+$outside = @{}
 $deadline = (Get-Date).AddHours(6)
 while ($true) {
     $state = pwsh -NoProfile -File $script @scriptArgs -LogDir $logDir | ConvertFrom-Json
@@ -110,6 +115,10 @@ while ($true) {
         if ($job.status -eq 'failed' -and -not $seen.ContainsKey($job.id)) {
             $seen[$job.id] = $true
             "FAILED $($job.name) log=$($job.log)"
+        }
+        if ($rerunSet -and $job.status -eq 'running' -and $job.name -notin $rerunSet -and -not $outside.ContainsKey($job.id)) {
+            $outside[$job.id] = $true
+            "RUNNING_OUTSIDE_RERUN $($job.name) id=$($job.id)"
         }
     }
     if ($state.all_terminal) {
@@ -181,7 +190,7 @@ Take it from the last snapshot of the pipeline that just ended.
 
 **a. No commit (infrastructure failures only).** Retry every job of `rerun_set`
 in the same pipeline (see `reference/gitlab-api.md`). Restart the monitor loop
-on that pipeline.
+on that pipeline with `$rerunSet` set to `$null`.
 
 **b. At least one commit.**
 
@@ -193,13 +202,18 @@ on that pipeline.
    `scheduled` (manual and skipped jobs excepted). If the pipeline does not
    appear, or has no job after 5 minutes, stop and ask: a CI rule may have
    skipped it.
-3. Cancel every job of the new pipeline that is not in `rerun_set` and is
-   `created`, `pending`, `running`, or `scheduled`. Never cancel a job of
-   `rerun_set`: it holds the jobs the failed ones need. Wait until each
-   canceled job is terminal.
-4. Restart the monitor loop on the new pipeline. Only the jobs of `rerun_set`
-   run, so only their logs are analysed. A failure there goes back to step 3,
-   and the push waits for `ALL_TERMINAL`.
+3. Start the monitor loop (section 2) on the new pipeline, with `$rerunSet` set
+   to the `rerun_set` of the old pipeline. Its first snapshot also covers the
+   jobs that already run.
+4. On each `RUNNING_OUTSIDE_RERUN` line, cancel the job it names (see
+   `reference/gitlab-api.md`). Never cancel a job of `rerun_set`: the failed
+   jobs need it. If a cancel call fails, check the job: when it already ended,
+   note it and go on; otherwise stop and ask. Leave the other statuses alone: a
+   `created` job is judged only after it leaves `created`, and `manual` or
+   `skipped` jobs are never canceled.
+5. The jobs of `rerun_set` are the ones meant to run, so only their logs are
+   analysed. A failure there goes back to triage (step 3), and the push waits
+   for `ALL_TERMINAL`.
 
 ## 6. Final set (MR mode only)
 
@@ -208,8 +222,8 @@ script's `final_set` on this same commit: retry each job of that list whose
 start is not manual. The list holds the jobs that never reached success on this
 commit, which are `canceled` or `created` jobs, and `skipped` jobs blocked by
 such jobs. `left_out` holds the manual jobs and the jobs excluded by their
-rules. Report `left_out` and do not run it. Restart the monitor loop. A new
-failure goes back to step 3.
+rules. Report `left_out` and do not run it. Restart the monitor loop with
+`$rerunSet` set to `$null`. A new failure goes back to step 3.
 
 The run ends when `ALL_TERMINAL` shows no failed job and `final_set` is empty.
 If that is already true at the first snapshot, report it and stop.
