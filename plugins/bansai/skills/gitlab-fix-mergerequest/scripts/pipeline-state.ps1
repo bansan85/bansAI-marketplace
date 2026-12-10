@@ -1,35 +1,51 @@
 #Requires -Version 7
 <#
 .SYNOPSIS
-Read-only snapshot of the latest pipeline of a GitLab merge request.
+Read-only snapshot of a GitLab pipeline, found from a merge request or a pipeline URL.
 .DESCRIPTION
 Prints one JSON object on stdout: merge request data, pipeline status, job
 states, the closure of the failed jobs (rerun_set), the jobs to run on the
-pipeline commit (final_set) and the jobs left out (left_out). `pipeline` is null
-when the merge request has no pipeline. The trace of each failed job is saved as
-<LogDir>/<job id>.log. Existing log files are kept, so repeated polls do not
-download them again.
--PipelineId pins one pipeline of the same project (for example a child
-pipeline, or the pipeline watched since the start). Without it, the latest
-pipeline of the merge request is used.
+pipeline commit (final_set) and the jobs left out (left_out). The trace of each
+failed job is saved as <LogDir>/<job id>.log. Existing log files are kept, so
+repeated polls do not download them again.
+With -MergeRequestUrl, the latest pipeline of the merge request is used, or the
+one pinned by -PipelineId (same project, for example a child pipeline or the
+pipeline watched since the start). `pipeline` is null when the merge request has
+no pipeline.
+With -PipelineUrl, that pipeline is used. `merge_request` is the open merge
+request of its ref, or null when there is none. The script stops with an error
+when several open merge requests share the branch.
 .EXAMPLE
 pwsh -NoProfile -File pipeline-state.ps1 -MergeRequestUrl https://gitlab.example.com/<group>/<project>/-/merge_requests/<iid> -LogDir <scratchpad>/logs
+.EXAMPLE
+pwsh -NoProfile -File pipeline-state.ps1 -PipelineUrl https://gitlab.example.com/<group>/<project>/-/pipelines/<id> -LogDir <scratchpad>/logs
 #>
+[CmdletBinding(DefaultParameterSetName = 'MergeRequest')]
 param(
-    [Parameter(Mandatory)][string]$MergeRequestUrl,
+    [Parameter(Mandatory, ParameterSetName = 'MergeRequest')][string]$MergeRequestUrl,
+    [Parameter(Mandatory, ParameterSetName = 'Pipeline')][string]$PipelineUrl,
     [Parameter(Mandatory)][string]$LogDir,
-    [int]$PipelineId
+    [Parameter(ParameterSetName = 'MergeRequest')][int]$PipelineId
 )
 $ErrorActionPreference = 'Stop'
 
-if ($MergeRequestUrl -notmatch '^https://([a-z0-9.-]+)/(.+)/-/merge_requests/(\d+)/?$') {
-    throw "Not a merge request URL: $MergeRequestUrl"
-}
 # The token is read from the vault entry named after the host, so it only goes
 # to a host that has its own entry.
+if ($PSCmdlet.ParameterSetName -eq 'Pipeline') {
+    if ($PipelineUrl -notmatch '^https://([a-z0-9.-]+)/(.+)/-/pipelines/(\d+)/?$') {
+        throw "Not a pipeline URL: $PipelineUrl"
+    }
+    $PipelineId = [int]$Matches[3]
+    $mergeRequestIid = $null
+}
+else {
+    if ($MergeRequestUrl -notmatch '^https://([a-z0-9.-]+)/(.+)/-/merge_requests/(\d+)/?$') {
+        throw "Not a merge request URL: $MergeRequestUrl"
+    }
+    $mergeRequestIid = $Matches[3]
+}
 $gitHost = $Matches[1]
 $projectPath = $Matches[2]
-$mergeRequestIid = $Matches[3]
 
 $headers = @{ 'PRIVATE-TOKEN' = (Get-Secret -Name $gitHost -Vault LocalStore -AsPlainText) }
 $api = "https://$gitHost/api/v4/projects/$([uri]::EscapeDataString($projectPath))"
@@ -45,17 +61,40 @@ function Get-AllPages([string]$Uri) {
     } while ($page)
 }
 
+# Builds the merge request part of the report, or null when there is no merge request.
+function ConvertTo-MergeRequestReport($mergeRequest) {
+    if (-not $mergeRequest) { return $null }
+    [ordered]@{
+        iid               = $mergeRequest.iid
+        state             = $mergeRequest.state
+        source_branch     = $mergeRequest.source_branch
+        target_branch     = $mergeRequest.target_branch
+        sha               = $mergeRequest.sha
+        source_project_id = $mergeRequest.source_project_id
+        target_project_id = $mergeRequest.target_project_id
+        web_url           = $mergeRequest.web_url
+    }
+}
+
+# Finds the open merge request of a pipeline: the one named by a merge request
+# ref (refs/merge-requests/<iid>/head), else the one whose source branch in this
+# project is the ref. Returns null when there is none.
+function Find-MergeRequestOfPipeline($pipeline) {
+    if ($pipeline.ref -match '^refs/merge-requests/(\d+)/head$') {
+        return Invoke-RestMethod -Headers $headers -Uri "$api/merge_requests/$($Matches[1])"
+    }
+    $branch = [uri]::EscapeDataString($pipeline.ref)
+    $found = @(Get-AllPages "$api/merge_requests?state=opened&source_branch=$branch" |
+            Where-Object { $_.source_project_id -eq $pipeline.project_id })
+    if ($found.Count -gt 1) {
+        throw "Several open merge requests have source branch '$($pipeline.ref)': $($found.web_url -join ', ')"
+    }
+    return $found | Select-Object -First 1
+}
+
 # --- REST: merge request, pipeline (pinned or latest), jobs (latest attempt of each job), child pipelines ---
-$mergeRequest = Invoke-RestMethod -Headers $headers -Uri "$api/merge_requests/$mergeRequestIid"
-$mergeRequestReport = [ordered]@{
-    iid               = $mergeRequest.iid
-    state             = $mergeRequest.state
-    source_branch     = $mergeRequest.source_branch
-    target_branch     = $mergeRequest.target_branch
-    sha               = $mergeRequest.sha
-    source_project_id = $mergeRequest.source_project_id
-    target_project_id = $mergeRequest.target_project_id
-    web_url           = $mergeRequest.web_url
+if ($mergeRequestIid) {
+    $mergeRequest = Invoke-RestMethod -Headers $headers -Uri "$api/merge_requests/$mergeRequestIid"
 }
 if ($PipelineId) {
     $watchedPipelineId = $PipelineId
@@ -64,12 +103,16 @@ else {
     $latest = Invoke-RestMethod -Headers $headers -Uri "$api/merge_requests/$mergeRequestIid/pipelines?per_page=100" |
         ForEach-Object { $_ } | Sort-Object id -Descending | Select-Object -First 1
     if (-not $latest) {
-        [ordered]@{ merge_request = $mergeRequestReport; pipeline = $null } | ConvertTo-Json -Depth 6
+        [ordered]@{ merge_request = (ConvertTo-MergeRequestReport $mergeRequest); pipeline = $null } | ConvertTo-Json -Depth 6
         return
     }
     $watchedPipelineId = $latest.id
 }
 $pipeline = Invoke-RestMethod -Headers $headers -Uri "$api/pipelines/$watchedPipelineId"
+if ($PSCmdlet.ParameterSetName -eq 'Pipeline') {
+    $mergeRequest = Find-MergeRequestOfPipeline $pipeline
+}
+$mergeRequestReport = ConvertTo-MergeRequestReport $mergeRequest
 $jobs = @(Get-AllPages "$api/pipelines/$watchedPipelineId/jobs?include_retried=false")
 $children = @(Get-AllPages "$api/pipelines/$watchedPipelineId/bridges" |
         Where-Object { $_.downstream_pipeline } |

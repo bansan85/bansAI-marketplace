@@ -29,6 +29,8 @@ Send it only to the host of the merge request URL.
 | Need | Call | Status |
 |---|---|---|
 | Merge request (state, `source_branch`, `sha`, project ids) | `GET $api/merge_requests/<iid>` | verified |
+| Open merge requests of a branch (pipeline `ref` is the branch name outside merge request pipelines, keep those whose `source_project_id` equals the pipeline `project_id`) | `GET $api/merge_requests?state=opened&source_branch=<ref>&per_page=100` | verified |
+| Merge request of a merge request pipeline (`ref` is `refs/merge-requests/<iid>/head`) | `GET $api/merge_requests/<iid>` | verified |
 | Pipelines of a merge request (the latest has the highest `id`, empty list when none) | `GET $api/merge_requests/<iid>/pipelines?per_page=100` | verified |
 | Pipeline | `GET $api/pipelines/<id>` | verified |
 | Jobs, latest attempt only | `GET $api/pipelines/<id>/jobs?include_retried=false&per_page=100`, follow the `X-Next-Page` header | verified |

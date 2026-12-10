@@ -1,45 +1,42 @@
 ---
 name: gitlab-fix-mergerequest
 description: >-
-  Fixes the latest pipeline of a GitLab merge request until it is green. The
-  user must give a merge request URL, for example
-  https://gitlab.example.com/<group>/<project>/-/merge_requests/<iid>. Finds the
-  latest pipeline of the merge request and stops if there is none or if it
-  already passes. Otherwise it reads the log of each failed job as soon as the
-  job ends, fixes the root causes and makes one commit per root cause. When
-  every job has ended, it pushes the branch, cancels the jobs of the new
-  pipeline that did not fail before (except the jobs the failed ones need), and
-  checks only the logs of the jobs that failed before. It repeats until
-  stable, then runs the canceled jobs on the final commit. Trigger for: a GitLab
-  merge request URL with "fix", "fais passer", "corrige", "repare", or
-  "gitlab-fix-mergerequest". Modifies code, creates commits, pushes, and starts
-  or cancels CI jobs. Never force-pushes, never plays manual jobs, never
-  merges.
+  Iteratively fixes the latest pipeline of a GitLab merge request until every
+  job passes. Trigger for: a GitLab merge request or pipeline URL with "fix",
+  "fais passer", "corrige", "repare", or "gitlab-fix-mergerequest". May push
+  commits and start or cancel CI jobs. Never force-pushes, never plays manual
+  jobs, never merges.
 ---
 
 # gitlab-fix-mergerequest
 
-Input: a GitLab merge request URL. Output: a latest pipeline where every job
-passes, or a report that names what blocks it. Talk to the user in their
-language.
+Input: a GitLab merge request URL or pipeline URL. Output: a latest pipeline
+where every job passes, or a report that names what blocks it. A pipeline URL
+whose ref has no open merge request runs in no-MR mode: the skill commits fixes
+locally and never pushes. Talk to the user in their language.
 
 ## Workflow
 
 ```mermaid
 flowchart TD
-    A[Check MR URL, repo and branch] --> B{Latest MR pipeline?}
+    A{URL kind?} -->|pipeline| R{Open MR of its ref?}
+    A -->|merge request| B{Latest MR pipeline?}
+    R -->|yes: use its URL| B
+    R -->|none: no-MR mode| CK
     B -->|none| X[Stop and warn the user]
-    B -->|found| C[Monitor until all jobs are terminal]
+    B -->|found| CK[Check repo, branch and commit]
+    CK --> C[Monitor until all jobs are terminal]
     C -->|job fails| L[Read its log, fix a new root cause, commit]
     L --> C
-    C -->|all terminal| D{failed jobs?}
+    C -->|all terminal| Q{MR found?}
+    Q -->|no| Z[Report: commits stay local, no push]
+    Q -->|yes| D{failed jobs?}
     D -->|no| E{final_set empty?}
     E -->|yes| H[Done: report]
     E -->|no| G[Retry final_set on this commit]
     G --> C
     D -->|yes| P[Push, or retry infrastructure failures]
-    P --> N[Find the new pipeline, check its jobs are created]
-    N --> K[Cancel the jobs outside rerun_set]
+    P --> K[Find the new pipeline, cancel the jobs outside rerun_set]
     K --> C
 ```
 
@@ -47,6 +44,7 @@ flowchart TD
 
 - Never `git push --force`, `--no-verify`, `git commit --amend`, rebase,
   delete a branch or tag, edit CI variables, merge, or close the merge request.
+- In no-MR mode, never push, and never retry or cancel a job.
 - Never play a manual job. Report the jobs in `left_out` and let the user decide.
 - Commit messages describe the bug and its fix. They never name the pipeline,
   a job, or log content.
@@ -55,22 +53,34 @@ flowchart TD
 
 ## 1. Check the start
 
-1. The user must give a merge request URL. If the input is anything else (a
-   pipeline URL, a job URL, a branch name), stop and ask for the merge request
-   URL. Parse host, project path and merge request iid. The token comes from the
-   vault entry named after the host, so a host without an entry fails before
-   any request is sent.
-2. Run `scripts/pipeline-state.ps1 -MergeRequestUrl <url> -LogDir <dir>` once.
-   `<dir>` is a folder under the session scratchpad, named after the merge
-   request iid.
-3. `pipeline` is null: the merge request has no pipeline. Stop and tell the
-   user.
-4. `merge_request.state` must be `opened`, and `source_project_id` must equal
-   `target_project_id` (a fork cannot take the push). Otherwise stop.
-5. `git rev-parse HEAD` must equal `merge_request.sha`, and
-   `git symbolic-ref --short HEAD` must equal `merge_request.source_branch`.
-   If not, stop and ask: fixes would land on another commit. If the branch is
-   the project default branch, ask before any push.
+1. The input must be a merge request URL or a pipeline URL. For anything else
+   (a job URL, a branch name), stop and ask for one of the two. Parse host and
+   project path. The token comes from the vault entry named after the host, so a
+   host without an entry fails before any request is sent.
+2. Run the script once. `<dir>` is a folder under the session scratchpad, named
+   after the merge request iid or the pipeline id.
+   - Merge request URL: `scripts/pipeline-state.ps1 -MergeRequestUrl <url> -LogDir <dir>`.
+   - Pipeline URL: `scripts/pipeline-state.ps1 -PipelineUrl <url> -LogDir <dir>`.
+     The script finds the open merge request of the pipeline ref through the
+     GitLab API. If it stops because several open merge requests share the
+     branch, ask the user for the merge request URL.
+3. After a pipeline URL, `merge_request` decides the mode:
+   - not null: MR mode. Drop the pipeline URL and run the script again with
+     `-MergeRequestUrl <merge_request.web_url>`, so the latest pipeline of the
+     merge request is the one fixed.
+   - null: no-MR mode. The pipeline of the URL is the watched pipeline.
+4. MR mode:
+   - `pipeline` is null: the merge request has no pipeline. Stop and tell the
+     user.
+   - `merge_request.state` must be `opened`, and `source_project_id` must equal
+     `target_project_id` (a fork cannot take the push). Otherwise stop.
+   - `git rev-parse HEAD` must equal `merge_request.sha`, and
+     `git symbolic-ref --short HEAD` must equal `merge_request.source_branch`.
+     If not, stop and ask: fixes would land on another commit. If the branch is
+     the project default branch, ask before any push.
+5. No-MR mode: `git rev-parse HEAD` must equal `pipeline.sha`, and
+   `git symbolic-ref --short HEAD` must equal `pipeline.ref`. If not (a tag, a
+   bare commit, another branch), stop and ask.
 6. `git remote get-url origin` must name the same project path. Otherwise stop.
 7. `git -c core.quotePath=false status --porcelain -uall` must show nothing
    except files this run creates. If it shows unrelated changes, stop and ask.
@@ -81,18 +91,21 @@ flowchart TD
 Load the Monitor tool with ToolSearch (`select:Monitor`). Run the loop below as
 a PowerShell script in Monitor. It polls every 60 seconds. It prints one
 `FAILED` line per failed job, and the script has already saved that job's log.
-It ends with `ALL_TERMINAL`, or `TIMEOUT` after 6 hours. `-PipelineId` pins the
-pipeline, so a pipeline created later does not replace it.
+It ends with `ALL_TERMINAL`, or `TIMEOUT` after 6 hours. `$scriptArgs` pins the
+watched pipeline (`-PipelineId` in MR mode, `-PipelineUrl` in no-MR mode), so a
+pipeline created later does not replace it.
 
 ```powershell
-$url = '<merge-request-url>'
-$pipelineId = <watched pipeline id>
-$logDir = '<scratchpad>/logs-<merge-request-iid>'
+# MR mode:
+$scriptArgs = @('-MergeRequestUrl', '<merge-request-url>', '-PipelineId', <watched pipeline id>)
+# No-MR mode:
+# $scriptArgs = @('-PipelineUrl', '<pipeline-url>')
+$logDir = '<scratchpad>/logs-<merge-request-iid or pipeline-id>'
 $script = "${CLAUDE_SKILL_DIR}/scripts/pipeline-state.ps1"
 $seen = @{}
 $deadline = (Get-Date).AddHours(6)
 while ($true) {
-    $state = pwsh -NoProfile -File $script -MergeRequestUrl $url -PipelineId $pipelineId -LogDir $logDir | ConvertFrom-Json
+    $state = pwsh -NoProfile -File $script @scriptArgs -LogDir $logDir | ConvertFrom-Json
     foreach ($job in $state.jobs) {
         if ($job.status -eq 'failed' -and -not $seen.ContainsKey($job.id)) {
             $seen[$job.id] = $true
@@ -117,9 +130,10 @@ was already found in another job's log or already fixed by a commit of this
 run, it needs no new fix.
 
 When `ALL_TERMINAL` appears, run the script once more (still with
-`-PipelineId`). Keep its `failed`, `rerun_set`, `final_set` and `left_out`.
+`$scriptArgs`). Keep its `failed`, `rerun_set`, `final_set` and `left_out`.
 If `child_pipelines` is not empty, run the same loop on each child of the
-same project (`-PipelineId <child id>`) and report each child separately.
+same project and report each child separately. In MR mode the child is
+`-PipelineId <child id>`, in no-MR mode `-PipelineUrl <child url>`.
 
 ## 3. Triage
 
@@ -130,7 +144,7 @@ the first real error, not the cascade that follows it. Classify the failure:
 - **Code, test, or CI config bug**: fix it (step 4).
 - **Infrastructure**: runner or job timeout, disk full, Docker pull rate limit,
   network error, stuck job. No code change. Retry on the same commit (step 5a),
-  at most twice per job name.
+  at most twice per job name. In no-MR mode, report it and do not retry.
 - **Missing variable, secret, or access right**: the repository cannot fix it.
   Stop and ask.
 - A failure in an `allow_failure: true` job counts too. The goal is all green.
@@ -152,9 +166,13 @@ For each new root cause:
    creates the commit. Never write the message yourself.
 5. Never bypass a hook. If a hook fails, fix its cause.
 
-Commits stay local until step 5b. Never push while a job still runs.
+Commits stay local until step 5b. Never push while a job still runs. In no-MR
+mode they stay local for good.
 
-## 5. Next pipeline
+## 5. Next pipeline (MR mode only)
+
+In no-MR mode, skip steps 5 and 6. When `ALL_TERMINAL` appears and every failed
+job has been triaged, go to step 8 and stop. Do not push.
 
 The script's `rerun_set` holds each failed job and all its upstream jobs,
 recursively. The upstream jobs of a job are its `needs:`. A job without
@@ -183,7 +201,7 @@ on that pipeline.
    run, so only their logs are analysed. A failure there goes back to step 3,
    and the push waits for `ALL_TERMINAL`.
 
-## 6. Final set
+## 6. Final set (MR mode only)
 
 When `ALL_TERMINAL` shows no failed job, the jobs that ran are green. Run the
 script's `final_set` on this same commit: retry each job of that list. It holds
@@ -200,6 +218,7 @@ If that is already true at the first snapshot, report it and stop.
 Stop, report, and ask the user when:
 
 - a check in step 1 fails, or the merge request has no pipeline.
+- several open merge requests share the branch of the pipeline URL.
 - a job fails again after a fix, or a fix attempt has failed twice.
 - an infrastructure failure persists after two retries.
 - the cause is a missing variable, secret, or access right.
@@ -210,17 +229,18 @@ Stop, report, and ask the user when:
 
 ## 8. Report
 
-In the user's language: the merge request, each pipeline with its id and URL,
-the failed jobs and their root causes per cycle, each commit (short hash and
-title), each push, the final status, the jobs in `left_out`, and the checks
+In the user's language: the merge request (or that the pipeline ref has none),
+each pipeline with its id and URL, the failed jobs and their root causes per
+cycle, each commit (short hash and title), each push (in no-MR mode, say that
+nothing was pushed), the final status, the jobs in `left_out`, and the checks
 that were not run locally.
 
 ## Files
 
 - `scripts/pipeline-state.ps1`: read-only snapshot. Its JSON fields are
   `merge_request` (iid, state, source_branch, target_branch, sha,
-  source_project_id, target_project_id), `pipeline` (null when the merge
-  request has none), `jobs` (id, name, stage, status, upstream, log), `failed`,
+  source_project_id, target_project_id, web_url, null in no-MR mode),
+  `pipeline` (null when the merge request has none), `jobs` (id, name, stage, status, upstream, log), `failed`,
   `running`, `all_terminal`, `rerun_set`, `final_set`, `left_out`, and
   `child_pipelines`.
 - `reference/gitlab-api.md`: lookups and write calls, with their verification
