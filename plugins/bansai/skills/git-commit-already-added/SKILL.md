@@ -136,6 +136,9 @@ Generic commit habits do not.
 - **Concept paragraphs**: say what changed in effect, for the software
   or for what a caller or user can now expect. The code shows how. Say
   what it cannot. For a fix: what goes wrong and why it matters.
+- **Length**: each body paragraph, context included, has at most 5 lines
+  wrapped at 72 characters. Count while drafting. Over the limit: cut
+  words first, then revisit the concept split of step 3.
 - **Stay on the code**: never how a bug was found (review, fuzzing,
   crash report) or any process. Never a rejected alternative.
 - **Names**: no function, member or class names unless the commit is
