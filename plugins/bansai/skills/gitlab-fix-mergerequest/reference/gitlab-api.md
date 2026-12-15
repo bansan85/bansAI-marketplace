@@ -1,8 +1,8 @@
 # GitLab API reference for gitlab-fix-mergerequest
 
 Base URL: `https://<host>/api/v4/projects/<project path, URL-encoded>`, where
-`<host>` is the host of the merge request URL (shown below as `gitlab.example.com`).
-The project path is the part of the merge request URL between the host and `/-/`.
+`<host>` is the host of the input URL (shown below as `gitlab.example.com`).
+The project path is the part of the input URL between the host and `/-/`.
 URL-encode its slashes as `%2F` (for example `group/sub/project` becomes
 `group%2Fsub%2Fproject`). Use `[uri]::EscapeDataString` in PowerShell.
 
@@ -22,7 +22,7 @@ $api = "https://gitlab.example.com/api/v4/projects/$([uri]::EscapeDataString('<g
 ```
 
 Never print `$headers`. Never write the token to a file, a commit, or a report.
-Send it only to the host of the merge request URL.
+Send it only to the host of the input URL.
 
 ## Lookups (read-only)
 
@@ -33,6 +33,7 @@ Send it only to the host of the merge request URL.
 | Merge request of a merge request pipeline (`ref` is `refs/merge-requests/<iid>/head`) | `GET $api/merge_requests/<iid>` | verified |
 | Pipelines of a merge request (the latest has the highest `id`, empty list when none) | `GET $api/merge_requests/<iid>/pipelines?per_page=100` | verified |
 | Pipeline | `GET $api/pipelines/<id>` | verified |
+| Job, with its pipeline (`pipeline.id`, `pipeline.web_url`) | `GET $api/jobs/<job id>` | verified |
 | Jobs, latest attempt only | `GET $api/pipelines/<id>/jobs?include_retried=false&per_page=100`, follow the `X-Next-Page` header | verified |
 | Child pipelines | `GET $api/pipelines/<id>/bridges`, field `downstream_pipeline.web_url` | endpoint verified, field not seen (no bridge in the tested pipelines) |
 | Job trace (log) | `GET $api/jobs/<job id>/trace`, plain text with ANSI codes | verified |

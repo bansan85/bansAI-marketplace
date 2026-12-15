@@ -1,7 +1,7 @@
 #Requires -Version 7
 <#
 .SYNOPSIS
-Read-only snapshot of a GitLab pipeline, found from a merge request or a pipeline URL.
+Read-only snapshot of a GitLab pipeline, found from a merge request, a pipeline or a job URL.
 .DESCRIPTION
 Prints one JSON object on stdout: merge request data, pipeline status, job
 states, the closure of the failed jobs (rerun_set), the jobs to run on the
@@ -15,15 +15,19 @@ no pipeline.
 With -PipelineUrl, that pipeline is used. `merge_request` is the open merge
 request of its ref, or null when there is none. The script stops with an error
 when several open merge requests share the branch.
+With -JobUrl, the pipeline of that job is used, then resolved as with -PipelineUrl.
 .EXAMPLE
 pwsh -NoProfile -File pipeline-state.ps1 -MergeRequestUrl https://gitlab.example.com/<group>/<project>/-/merge_requests/<iid> -LogDir <scratchpad>/logs
 .EXAMPLE
 pwsh -NoProfile -File pipeline-state.ps1 -PipelineUrl https://gitlab.example.com/<group>/<project>/-/pipelines/<id> -LogDir <scratchpad>/logs
+.EXAMPLE
+pwsh -NoProfile -File pipeline-state.ps1 -JobUrl https://gitlab.example.com/<group>/<project>/-/jobs/<id> -LogDir <scratchpad>/logs
 #>
 [CmdletBinding(DefaultParameterSetName = 'MergeRequest')]
 param(
     [Parameter(Mandatory, ParameterSetName = 'MergeRequest')][string]$MergeRequestUrl,
     [Parameter(Mandatory, ParameterSetName = 'Pipeline')][string]$PipelineUrl,
+    [Parameter(Mandatory, ParameterSetName = 'Job')][string]$JobUrl,
     [Parameter(Mandatory)][string]$LogDir,
     [Parameter(ParameterSetName = 'MergeRequest')][int]$PipelineId
 )
@@ -31,7 +35,14 @@ $ErrorActionPreference = 'Stop'
 
 # The token is read from the vault entry named after the host, so it only goes
 # to a host that has its own entry.
-if ($PSCmdlet.ParameterSetName -eq 'Pipeline') {
+if ($PSCmdlet.ParameterSetName -eq 'Job') {
+    if ($JobUrl -notmatch '^https://([a-z0-9.-]+)/(.+)/-/jobs/(\d+)/?$') {
+        throw "Not a job URL: $JobUrl"
+    }
+    $jobId = [int]$Matches[3]
+    $mergeRequestIid = $null
+}
+elseif ($PSCmdlet.ParameterSetName -eq 'Pipeline') {
     if ($PipelineUrl -notmatch '^https://([a-z0-9.-]+)/(.+)/-/pipelines/(\d+)/?$') {
         throw "Not a pipeline URL: $PipelineUrl"
     }
@@ -92,6 +103,13 @@ function Find-MergeRequestOfPipeline($pipeline) {
     return $found | Select-Object -First 1
 }
 
+# A job belongs to one pipeline: that pipeline is then handled as with -PipelineUrl.
+if ($PSCmdlet.ParameterSetName -eq 'Job') {
+    $jobInfo = Invoke-RestMethod -Headers $headers -Uri "$api/jobs/$jobId"
+    if (-not $jobInfo.pipeline) { throw "Job $jobId has no pipeline." }
+    $PipelineId = $jobInfo.pipeline.id
+}
+
 # --- REST: merge request, pipeline (pinned or latest), jobs (latest attempt of each job), child pipelines ---
 if ($mergeRequestIid) {
     $mergeRequest = Invoke-RestMethod -Headers $headers -Uri "$api/merge_requests/$mergeRequestIid"
@@ -109,7 +127,7 @@ else {
     $watchedPipelineId = $latest.id
 }
 $pipeline = Invoke-RestMethod -Headers $headers -Uri "$api/pipelines/$watchedPipelineId"
-if ($PSCmdlet.ParameterSetName -eq 'Pipeline') {
+if ($PSCmdlet.ParameterSetName -ne 'MergeRequest') {
     $mergeRequest = Find-MergeRequestOfPipeline $pipeline
 }
 $mergeRequestReport = ConvertTo-MergeRequestReport $mergeRequest

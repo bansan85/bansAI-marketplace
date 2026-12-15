@@ -2,24 +2,26 @@
 name: gitlab-fix-mergerequest
 description: >-
   Iteratively fixes the latest pipeline of a GitLab merge request until every
-  job passes. Trigger for: a GitLab merge request or pipeline URL with "fix",
-  "fais passer", "corrige", "repare", or "gitlab-fix-mergerequest". May push
-  commits and start or cancel CI jobs. Never force-pushes, never plays manual
-  jobs, never merges.
+  job passes. Trigger for: a GitLab merge request, pipeline or job URL with
+  "fix", "fais passer", "corrige", "repare", or "gitlab-fix-mergerequest". May
+  push commits and start or cancel CI jobs. Never force-pushes, never plays
+  manual jobs, never merges.
 ---
 
 # gitlab-fix-mergerequest
 
-Input: a GitLab merge request URL or pipeline URL. Output: a latest pipeline
-where every job passes, or a report that names what blocks it. A pipeline URL
-whose ref has no open merge request runs in no-MR mode: the skill commits fixes
-locally and never pushes. Talk to the user in their language.
+Input: a GitLab merge request URL, pipeline URL or job URL. Output: a latest
+pipeline where every job passes, or a report that names what blocks it. A
+pipeline or job URL whose ref has no open merge request runs in no-MR mode: the
+skill commits fixes locally and never pushes. Talk to the user in their
+language.
 
 ## Workflow
 
 ```mermaid
 flowchart TD
-    A{URL kind?} -->|pipeline| R{Open MR of its ref?}
+    A{URL kind?} -->|job: its pipeline| R{Open MR of its ref?}
+    A -->|pipeline| R
     A -->|merge request| B{Latest MR pipeline?}
     R -->|yes: use its URL| B
     R -->|none: no-MR mode| CK
@@ -53,10 +55,10 @@ flowchart TD
 
 ## 1. Check the start
 
-1. The input must be a merge request URL or a pipeline URL. For anything else
-   (a job URL, a branch name), stop and ask for one of the two. Parse host and
-   project path. The token comes from the vault entry named after the host, so a
-   host without an entry fails before any request is sent.
+1. The input must be a merge request URL, a pipeline URL or a job URL. For
+   anything else (a branch name), stop and ask for one of the three. Parse host
+   and project path. The token comes from the vault entry named after the host,
+   so a host without an entry fails before any request is sent.
 2. Run the script once. `<dir>` is a folder under the session scratchpad, named
    after the merge request iid or the pipeline id.
    - Merge request URL: `scripts/pipeline-state.ps1 -MergeRequestUrl <url> -LogDir <dir>`.
@@ -64,11 +66,17 @@ flowchart TD
      The script finds the open merge request of the pipeline ref through the
      GitLab API. If it stops because several open merge requests share the
      branch, ask the user for the merge request URL.
-3. After a pipeline URL, `merge_request` decides the mode:
-   - not null: MR mode. Drop the pipeline URL and run the script again with
-     `-MergeRequestUrl <merge_request.web_url>`, so the latest pipeline of the
-     merge request is the one fixed.
-   - null: no-MR mode. The pipeline of the URL is the watched pipeline.
+   - Job URL: `scripts/pipeline-state.ps1 -JobUrl <url> -LogDir <dir>`. The
+     script reads the pipeline of the job through the API, then finds its open
+     merge request as for a pipeline URL. The same stop applies.
+3. After a pipeline or job URL, `merge_request` decides the mode:
+   - not null: MR mode. Drop the pipeline or job URL and run the script again
+     with `-MergeRequestUrl <merge_request.web_url>`, so the latest pipeline of
+     the merge request is the one fixed, even when the job belongs to an older
+     pipeline.
+   - null: no-MR mode. The pipeline of the URL is the watched pipeline. For a
+     job URL, the watched pipeline is the one of the report's `pipeline.web_url`,
+     used as `<pipeline-url>` in section 2.
 4. MR mode:
    - `pipeline` is null: the merge request has no pipeline. Stop and tell the
      user.
@@ -233,7 +241,7 @@ If that is already true at the first snapshot, report it and stop.
 Stop, report, and ask the user when:
 
 - a check in step 1 fails, or the merge request has no pipeline.
-- several open merge requests share the branch of the pipeline URL.
+- several open merge requests share the branch of the pipeline or job URL.
 - a job fails again after a fix, or a fix attempt has failed twice.
 - an infrastructure failure persists after two retries.
 - the cause is a missing variable, secret, or access right.
@@ -252,7 +260,8 @@ that were not run locally.
 
 ## Files
 
-- `scripts/pipeline-state.ps1`: read-only snapshot. Its JSON fields are
+- `scripts/pipeline-state.ps1`: read-only snapshot, from a merge request,
+  pipeline or job URL. Its JSON fields are
   `merge_request` (iid, state, source_branch, target_branch, sha,
   source_project_id, target_project_id, web_url, null in no-MR mode),
   `pipeline` (null when the merge request has none), `jobs` (id, name, stage, status, upstream, log), `failed`,
