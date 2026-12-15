@@ -3,9 +3,10 @@ name: gitlab-fix-mergerequest
 description: >-
   Iteratively fixes the latest pipeline of a GitLab merge request until every
   job passes. Trigger for: a GitLab merge request, pipeline or job URL with
-  "fix", "fais passer", "corrige", "repare", or "gitlab-fix-mergerequest". May
-  push commits and start or cancel CI jobs. Never force-pushes, never plays
-  manual jobs, never merges.
+  "fix", "fais passer", "corrige", "repare", or "gitlab-fix-mergerequest". Add
+  "jusqu'à épuisement", "débrouille-toi" or "par tous les moyens" to make it
+  try every means before it stops. May push commits and start or cancel CI
+  jobs. Never force-pushes, never plays manual jobs, never merges.
 ---
 
 # gitlab-fix-mergerequest
@@ -15,6 +16,16 @@ pipeline where every job passes, or a report that names what blocks it. A
 pipeline or job URL whose ref has no open merge request runs in no-MR mode: the
 skill commits fixes locally and never pushes. Talk to the user in their
 language.
+
+## Modes
+
+- **Default**: stop at the first blocker that section 7 lists, report it, and
+  ask the user.
+- **Exhaustion**: the user asked for it ("jusqu'à épuisement", "débrouille-toi",
+  "par tous les moyens", or similar). A blocker then starts the ladder of
+  section 7bis instead of a stop. The run ends when the ladder has no means
+  left, or when a hard limit of section 7bis forbids the next step. The report
+  lists each means with its outcome.
 
 ## Workflow
 
@@ -52,6 +63,7 @@ flowchart TD
   a job, or log content.
 - The token never appears in output, files, commits, or reports. Logs stay in
   the session scratchpad, never in the repository.
+- In exhaustion mode, the hard limits of section 7bis apply on top of these rules.
 
 ## 1. Check the start
 
@@ -96,8 +108,15 @@ flowchart TD
 
 ## 2. Monitor
 
-Load the Monitor tool with ToolSearch (`select:Monitor`). Run the loop below as
-a PowerShell script in Monitor. It polls every 60 seconds. It prints one
+Load the Monitor tool with ToolSearch (`select:Monitor`). Monitor runs its
+command in bash, so the loop cannot be typed inline. Write it to a `.ps1` file
+in the scratchpad, then start it with
+`"C:/Program Files/PowerShell/7/pwsh.exe" -NoProfile -File "<file>.ps1"`.
+Never prefix the command with `&` (bash rejects it), and do not rely on `pwsh`
+being on PATH. `<skill dir>` is this skill's folder, shown as its base
+directory when the skill loads.
+
+The loop polls every 60 seconds. It prints one
 `FAILED` line per failed job, and the script has already saved that job's log.
 When `$rerunSet` holds a list of job names, it also prints one
 `RUNNING_OUTSIDE_RERUN <name> id=<id>` line per job outside that list that
@@ -113,12 +132,13 @@ $scriptArgs = @('-MergeRequestUrl', '<merge-request-url>', '-PipelineId', <watch
 # Step 5b: $rerunSet = <rerun_set of the previous pipeline, as job names>
 $rerunSet = $null
 $logDir = '<scratchpad>/logs-<merge-request-iid or pipeline-id>'
-$script = "${CLAUDE_SKILL_DIR}/scripts/pipeline-state.ps1"
+$script = '<skill dir>/scripts/pipeline-state.ps1'
+$pwsh = 'C:\Program Files\PowerShell\7\pwsh.exe'
 $seen = @{}
 $outside = @{}
 $deadline = (Get-Date).AddHours(6)
 while ($true) {
-    $state = pwsh -NoProfile -File $script @scriptArgs -LogDir $logDir | ConvertFrom-Json
+    $state = & $pwsh -NoProfile -File $script @scriptArgs -LogDir $logDir | ConvertFrom-Json
     foreach ($job in $state.jobs) {
         if ($job.status -eq 'failed' -and -not $seen.ContainsKey($job.id)) {
             $seen[$job.id] = $true
@@ -163,7 +183,14 @@ the first real error, not the cascade that follows it. Classify the failure:
   network error, stuck job. No code change. Retry on the same commit (step 5a),
   at most twice per job name. In no-MR mode, report it and do not retry.
 - **Missing variable, secret, or access right**: the repository cannot fix it.
-  Stop and ask.
+  Stop and ask in default mode. In exhaustion mode, look for the value in the
+  secret store and the sibling repositories first (section 7bis, steps 3 and 4).
+- **Wrapper error only** (`vcpkg install failed`, `Configuring incomplete`,
+  `cmake --build` returned an error, `make: ***`): the real error is in the
+  tool's own log, which CI does not keep. Do not classify the job from the
+  wrapper. Start section 7bis, step 1.
+- Before a failure is called outside the repository or unexplained, run
+  section 7bis, steps 1 to 3.
 - A failure in an `allow_failure: true` job counts too. The goal is all green.
 - Jobs with the same root cause form one group, with one fix and one commit. At
   most one commit per failed job.
@@ -238,7 +265,7 @@ If that is already true at the first snapshot, report it and stop.
 
 ## 7. Stop and ask
 
-Stop, report, and ask the user when:
+In default mode, stop, report, and ask the user when:
 
 - a check in step 1 fails, or the merge request has no pipeline.
 - several open merge requests share the branch of the pipeline or job URL.
@@ -250,6 +277,48 @@ Stop, report, and ask the user when:
 - the push is rejected, or the pipeline of the new commit does not appear.
 - five fix cycles have run without a green pipeline.
 
+In exhaustion mode, none of these stops the run by itself. Each one starts
+section 7bis. The run stops at the end of that ladder.
+
+## 7bis. Exhaustion ladder
+
+Run the steps in order. Log the outcome of each one: done, failed, or not
+applicable, with the reason. Go back to step 1 whenever a step gives new
+information.
+
+1. **Real error.** Read the trace of every job that ran the same code, not only
+   the failed one. Follow any path the log names, such as the tool's own log
+   (for example a `buildtrees/.../*-out.log` file). Look for the same error in
+   the other traces.
+2. **Local reproduction.** Run the failing command on this machine, with the
+   same tool, triplet, flags and steps. For a Linux CI image, use a container:
+   start Docker Desktop when it is not running, which the user's global
+   instructions allow. Put scratch files in the scratchpad.
+3. **Source at the pinned commit.** Read the code the error points to, at the
+   exact commit the build uses. Check sibling clones of the same project in the
+   user's workspace (for example `c:\r\<project>`) for that commit, or a later
+   fix.
+4. **Existing solutions.** Search the user's other repositories for the same
+   dependency, port, or CI step that already works (manifests, CI files,
+   patches). Reuse the proven form.
+5. **Candidate fixes.** Prove each candidate with a cheap check before any
+   commit: a dry-run resolution, the failing compile unit, or a probe build in
+   the scratchpad. Keep the candidates that pass.
+6. **External sources.** Search the upstream issue trackers and documentation
+   for the error text, with WebSearch.
+7. **Fix in another repository.** When the root cause sits in another
+   repository (a shared registry, a dependency's source), write the change as a
+   patch in the scratchpad, verify it with a probe that uses it, and report it.
+   Do not push to that repository.
+
+Hard limits. No means justifies these:
+
+- no force push, `--no-verify`, amend, rebase, merge, or CI variable edit;
+- no manual job played, and no job canceled outside section 5;
+- no weakening of the CI to make a job pass: no removed feature, test, job or
+  condition, no `allow_failure`, no skipped check;
+- no push or commit in another repository, and no edit of a shared registry.
+
 ## 8. Report
 
 In the user's language: the merge request (or that the pipeline ref has none),
@@ -257,6 +326,9 @@ each pipeline with its id and URL, the failed jobs and their root causes per
 cycle, each commit (short hash and title), each push (in no-MR mode, say that
 nothing was pushed), the final status, the jobs in `left_out`, and the checks
 that were not run locally.
+
+In exhaustion mode, also: the ladder of section 7bis with the outcome of each
+step, and the full path of each patch written in the scratchpad.
 
 ## Files
 
