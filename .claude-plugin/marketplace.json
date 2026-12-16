@@ -7,14 +7,14 @@
   },
   "metadata": {
     "description": "All my skills",
-    "version": "0.0.36"
+    "version": "0.0.37"
   },
   "plugins": [
     {
       "name": "bansai",
       "source": "./plugins/bansai",
       "description": "All my skills",
-      "version": "0.0.36",
+      "version": "0.0.37",
       "author": {
         "name": "bansan",
         "email": "github@le-garrec.fr"

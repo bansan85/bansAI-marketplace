@@ -17,10 +17,10 @@ and "I wrote this change in this conversation" are not evidence.
 
 1. **Diff read** (step 3): every hunk was read, or is covered by the
    large-diff rule.
-2. **Concept ledger** (step 3): the concepts are listed, N is fixed,
+2. **Concept ledger** (step 3): the ledger file exists and N is fixed
    before any text is drafted.
 3. **Lint** (step 6): `scripts/check_message.py` prints `OK` on the file
-   that is committed. Never count characters or lines by eye.
+   that is committed. The lint decides the line limit, not a count by eye.
 4. **Report** (step 8): the reply contains the full commit text.
 
 ## 1. State
@@ -87,9 +87,12 @@ The count N fixes the shape:
 - N ≥ 2: optional unnumbered context paragraph, then exactly N concept
   paragraphs, each starting `(X/N)`.
 
-If the facts do not fit paragraphs of 5 lines after cutting what the
-code already says, the commit is too big: say so in the reply and point
-to the `git-add-commits` skill.
+Write the ledger with the Write tool to `<scratchpad>/ledger.txt`: N on
+the first line, then one line per concept. Step 6 uses that N.
+
+If the facts do not fit the length budget of step 5 after cutting what
+the code already says, the commit is too big: say so in the reply and
+point to the `git-add-commits` skill.
 
 ## 4. Style
 
@@ -137,8 +140,9 @@ Generic commit habits do not.
   or for what a caller or user can now expect. The code shows how. Say
   what it cannot. For a fix: what goes wrong and why it matters.
 - **Length**: each body paragraph, context included, has at most 5 lines
-  wrapped at 72 characters. Count while drafting. Over the limit: cut
-  words first, then revisit the concept split of step 3.
+  wrapped at 72 characters. Budget: 250 characters of text per paragraph,
+  which leaves room for word wrap. Write within the budget from the start.
+  Over it: cut words first, then revisit the concept split of step 3.
 - **Stay on the code**: never how a bug was found (review, fuzzing,
   crash report) or any process. Never a rejected alternative.
 - **Names**: no function, member or class names unless the commit is
@@ -176,7 +180,7 @@ Add `--title-max <n>` when step 4 states a limit under 50. The script
 checks the title, the 72-character lines, the 5-line paragraphs, the
 paragraph count for N, the numbering and the trailer block. On `FAIL`,
 fix the file and run it again. Never change N to pass: a different N
-means going back to the ledger.
+means going back to the ledger file of step 3.
 
 The script does not read words. Then check by hand: Names, Stay on the
 code, Bug fix, RFC 2119, the facts of the context paragraph.
