@@ -8,8 +8,8 @@ description: >-
   or "par tous les moyens" to make it try every means before it stops. Trigger
   also for a github.com commit URL of the owner bansan85 with a verification verb ("vérifie",
   "verifie", "check", "verify") to confirm that every job of the commit passed,
-  with no change made. May push commits and rerun jobs. Never force-pushes, never
-  approves a deployment, never merges.
+  with no change made. May push commits, rerun jobs, and cancel runs. Never
+  force-pushes, never approves a deployment, never merges.
 ---
 
 # github-fix-actions
@@ -49,7 +49,9 @@ flowchart TD
     CK --> C[Monitor until all jobs are terminal]
     C -->|job fails| L[Read its log, triage the root cause]
     L -->|verification: triage only, no change| C
-    L -->|other modes: change the code, commit| C
+    L -->|other modes: fix and commit at once| S{Error spreads to running jobs?}
+    S -->|yes, PR mode: cancel unfinished runs, push now| K[Find the new run set]
+    S -->|no, or no-PR mode| C
     C -->|all terminal| V{Verification mode?}
     V -->|yes: report and stop, no change| H[Stop and report]
     V -->|no| Q{PR found?}
@@ -60,7 +62,7 @@ flowchart TD
     E -->|no| G[Rerun final_set on this commit]
     G --> C
     D -->|yes| P[Push, or rerun infrastructure failures]
-    P --> K[Find the new run set, cancel nothing]
+    P --> K
     K --> C
 ```
 
@@ -71,8 +73,9 @@ flowchart TD
   request, enabling auto-merge, or changing its draft state.
 - In no-PR mode, the skill pushes nothing, reruns nothing, and cancels nothing.
 - In verification mode, nothing changes: no fix, checkout, push, rerun, or cancel.
-- Canceling a run also stops the jobs the fix needs, so the skill never cancels
-  a run.
+- The skill cancels runs only in section 5c, because a cancel also stops every
+  unfinished job of that run. It cancels only when the propagation criterion of
+  section 3 holds.
 - The skill never approves an environment or a fork run. Report the waiting jobs
   in `left_out` and let the user decide.
 - Workflows are never started by hand (`workflow_dispatch`, `repository_dispatch`).
@@ -193,7 +196,8 @@ while ($true) {
 ```
 
 Each `FAILED` line starts the triage (step 3) of that job at once, even while
-other jobs run. A job that ends later gets the same treatment: if its error
+other jobs run. Its fix and commit (step 4) follow at once too, without waiting
+for `ALL_TERMINAL`. A job that ends later gets the same treatment: if its error
 was already found in another job's log or already fixed by a commit of this
 run, it needs no new fix.
 
@@ -246,6 +250,13 @@ it. Classify the failure:
   most one commit per failed job.
 - In verification mode, triage each failed job from its log, read only, and report
   its root cause. Do not fix.
+- The error spreads when the root cause of the failure sits in code, config, or a
+  step that unfinished jobs also use (a shared header or library, a toolchain or
+  build-system file, a common workflow step, a shared image or action), and at
+  least 3 unfinished jobs would hit it. Unfinished means not yet completed. Judge
+  from the failed log and the workflow file, which jobs run the same step. When in
+  doubt, it does not spread. The criterion applies to a code or config fix only,
+  never to an infrastructure rerun, and only in PR mode.
 
 ## 4. Fix and commit, one group at a time
 
@@ -265,8 +276,9 @@ For each new root cause:
    creates the commit. Never write the message yourself.
 5. Never bypass a hook. If a hook fails, fix its cause.
 
-Commits stay local until step 5b. Never push while a job still runs. In no-PR
-mode they stay local for good.
+Commits stay local until a push in step 5b or 5c. Only step 5c pushes while a job
+still runs. After each commit, check the propagation criterion of section 3, and
+go to step 5c when it holds. In no-PR mode they stay local for good.
 
 ## 5. Next run set (PR mode only)
 
@@ -294,11 +306,28 @@ with the same `-HeadSha`.
    the workflow may have skipped it.
 3. Start the monitor loop (section 2) on the new commit, with `-HeadSha` set to
    the new `head_sha`. Its first snapshot also covers the jobs that already run.
-4. No cancel step. Canceling a run also stops the jobs the fix needs, so every
-   job of the new runs runs. The report states this, because it costs more CI
-   time.
+4. No cancel of the new runs, in 5b or 5c. A cancel also stops the jobs the fix
+   needs, so every job of the new runs runs. The report states this, because it
+   costs more CI time.
 5. Every job of the new runs is meant to run, so a failure in any of them goes
-   back to triage (step 3). The next push waits for `ALL_TERMINAL`.
+   back to triage (step 3). A push in 5b waits for `ALL_TERMINAL`, and a push in
+   5c does not.
+
+**c. Propagation (PR mode only).** Use it when the propagation criterion of
+section 3 holds after a commit of step 4. Steps, in order:
+
+1. Cancel the unfinished runs of the watched commit. Collect the `run_id` of each
+   job in `jobs` of the last snapshot whose `status` is not `completed`, and add
+   each id in `active_runs_without_jobs`. Cancel each run once with the recipe
+   "Cancel a run" in `reference/github-api.md`. Log each call with its HTTP
+   status. A run that already ended is fine: note it and go on. Never cancel a
+   run of another commit.
+2. Stop the monitor loop of the old commit with TaskStop (the task id returned
+   when Monitor started).
+3. Push as in 5b.1 (`git push origin <head_ref>`, fast-forward only, never force).
+4. Run 5b steps 2 and 3 (wait for the new run set, start the monitor on the new
+   `head_sha`). Do not cancel any run of the new run set, as step 5b.4 says.
+5. A failure in the new run set goes back to triage (step 3), as in 5b.5.
 
 ## 6. Final set (PR mode only)
 
@@ -373,7 +402,7 @@ Hard limits. No means justifies these:
 - No force push, `--no-verify`, amend, rebase, merge, or edit of an Actions
   secret or variable.
 - No environment approval, no fork run approval, no workflow started by hand,
-  and no run canceled.
+  and no run canceled outside section 5c.
 - No weakening of the CI to make a job pass. No removed feature, test, job or
   condition, no `continue-on-error`, and no skipped check.
 - No push or commit in another repository, and no edit of a shared registry.
@@ -385,8 +414,9 @@ watched commit, each run with its id and URL, the failed jobs and their root
 causes per cycle, each rerun call (run or job id), each commit (short hash and
 title), each push (in no-PR mode, say that nothing was pushed), the final
 status, the waiting jobs in `left_out`, and the checks that were not run
-locally. After a push, say that no run was canceled, so every job of the new
-runs ran, which costs more CI time.
+locally. After a push in 5b, say that no run was canceled and that the jobs of
+the new runs ran, which costs more CI time. For a push in 5c, list each canceled
+run id with its HTTP status, and say which unfinished jobs it stopped.
 
 In exhaustion mode, also: the ladder of section 7bis with the outcome of each
 step, and the full path of each patch written in the scratchpad.

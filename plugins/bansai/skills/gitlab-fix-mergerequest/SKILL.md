@@ -39,13 +39,16 @@ flowchart TD
     B -->|none| X[Stop and warn the user]
     B -->|found| CK[Check repo, branch and commit]
     CK --> C[Monitor until all jobs are terminal]
-    C -->|job fails| L[Read its log, fix a new root cause, commit]
-    L --> C
+    C -->|job fails| L[Triage, fix the root cause, commit at once]
+    L --> S{Error spreads to running jobs?}
+    S -->|no, or no-MR mode| C
+    S -->|yes, MR mode| Pc[Cancel unfinished jobs, push now, find the new pipeline]
+    Pc --> C
     C -->|all terminal| Q{MR found?}
-    Q -->|no| Z[Report: commits stay local, no push]
+    Q -->|no: commits stay local, no push| H[Done: report]
     Q -->|yes| D{failed jobs?}
     D -->|no| E{final_set empty?}
-    E -->|yes| H[Done: report]
+    E -->|yes| H
     E -->|no| G[Retry final_set on this commit]
     G --> C
     D -->|yes| P[Push, or retry infrastructure failures]
@@ -58,6 +61,7 @@ flowchart TD
 - Never `git push --force`, `--no-verify`, `git commit --amend`, rebase,
   delete a branch or tag, edit CI variables, merge, or close the merge request.
 - In no-MR mode, never push, and never retry or cancel a job.
+- Cancel a job only in sections 5b.4 and 5c.
 - Never play a manual job. Report the jobs in `left_out` and let the user decide.
 - Commit messages describe the bug and its fix. They never name the pipeline,
   a job, or log content.
@@ -164,7 +168,8 @@ while ($true) {
 Each `FAILED` line starts the triage (step 3) of that job at once, even while
 other jobs run. A job that ends later gets the same treatment: if its error
 was already found in another job's log or already fixed by a commit of this
-run, it needs no new fix.
+run, it needs no new fix. The fix and commit (step 4) of a failed job follow
+at once too, without waiting for `ALL_TERMINAL`.
 
 When `ALL_TERMINAL` appears, run the script once more (still with
 `$scriptArgs`). Keep its `failed`, `rerun_set`, `final_set` and `left_out`.
@@ -194,6 +199,13 @@ the first real error, not the cascade that follows it. Classify the failure:
 - A failure in an `allow_failure: true` job counts too. The goal is all green.
 - Jobs with the same root cause form one group, with one fix and one commit. At
   most one commit per failed job.
+- The error spreads when the root cause of the failure sits in code, config, or a
+  step that unfinished jobs also use (a shared header or library, a toolchain or
+  build-system file, a common CI job template or script, a shared image), and at
+  least 3 unfinished jobs would hit it. Unfinished means not yet in a terminal
+  status. Judge from the failed log and the CI file, which jobs run the same
+  step. When in doubt, it does not spread. The criterion applies to a code or
+  config fix only, never to an infrastructure retry, and only in MR mode.
 
 ## 4. Fix and commit, one group at a time
 
@@ -210,8 +222,9 @@ For each new root cause:
    creates the commit. Never write the message yourself.
 5. Never bypass a hook. If a hook fails, fix its cause.
 
-Commits stay local until step 5b. Never push while a job still runs. In no-MR
-mode they stay local for good.
+Commits stay local until a push in 5b or 5c. Only 5c pushes while jobs still
+run. After each commit, check the propagation criterion of section 3, and go to
+5c when it holds. In no-MR mode they stay local for good.
 
 ## 5. Next pipeline (MR mode only)
 
@@ -245,10 +258,31 @@ on that pipeline with `$rerunSet` set to `$null`.
    jobs need it. If a cancel call fails, check the job: when it already ended,
    note it and go on; otherwise stop and ask. Leave the other statuses alone: a
    `created` job is judged only after it leaves `created`, and `manual` or
-   `skipped` jobs are never canceled.
+   `skipped` jobs are never canceled. This is the only cancel step in 5b.
 5. The jobs of `rerun_set` are the ones meant to run, so only their logs are
-   analysed. A failure there goes back to triage (step 3), and the push waits
-   for `ALL_TERMINAL`.
+   analysed. Failures there go back to triage (step 3). A push in 5b waits for
+   `ALL_TERMINAL`, and a push in 5c does not.
+
+**c. Propagation (MR mode only).**
+
+1. Cancel the unfinished jobs of the old pipeline. Take the `id` of each job in
+   `jobs` of the last snapshot whose `status` is one of `created`, `pending`,
+   `preparing`, `running`, `scheduled`, `waiting_for_callback`,
+   `waiting_for_resource`. The script's `running` field also counts `canceling`,
+   a job already being canceled. Cancel each job by id with the recipe in
+   `reference/gitlab-api.md`. Never cancel a `manual`, `skipped`, `success`,
+   `failed`, or `canceled` job. A cancel call that fails: check the job, when it
+   already ended, note it and go on, otherwise stop and ask (same rule as 5b.4).
+   Record each cancel for the report.
+2. Stop the monitor loop of the old pipeline with TaskStop (the task id returned
+   when Monitor started).
+3. Push as in 5b.1 (`git push origin <source_branch>`, fast-forward only, never
+   force).
+4. Run 5b steps 2 and 3 (wait for the new pipeline and its jobs, then start the
+   monitor on it) with `$rerunSet = $null`. Do not cancel any job of the new
+   pipeline: with `$rerunSet` null, the monitor prints no `RUNNING_OUTSIDE_RERUN`
+   line.
+5. A failure in the new pipeline goes back to triage (step 3), as in 5b.5.
 
 ## 6. Final set (MR mode only)
 
@@ -314,7 +348,7 @@ information.
 Hard limits. No means justifies these:
 
 - no force push, `--no-verify`, amend, rebase, merge, or CI variable edit;
-- no manual job played, and no job canceled outside section 5;
+- no manual job played, and no job canceled outside sections 5b.4 and 5c;
 - no weakening of the CI to make a job pass: no removed feature, test, job or
   condition, no `allow_failure`, no skipped check;
 - no push or commit in another repository, and no edit of a shared registry.
@@ -325,7 +359,8 @@ In the user's language: the merge request (or that the pipeline ref has none),
 each pipeline with its id and URL, the failed jobs and their root causes per
 cycle, each commit (short hash and title), each push (in no-MR mode, say that
 nothing was pushed), the final status, the jobs in `left_out`, and the checks
-that were not run locally.
+that were not run locally. Each job canceled in 5b.4 or 5c is listed with its
+id, its name, and why it was canceled.
 
 In exhaustion mode, also: the ladder of section 7bis with the outcome of each
 step, and the full path of each patch written in the scratchpad.

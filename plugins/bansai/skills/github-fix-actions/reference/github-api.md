@@ -42,7 +42,7 @@ Never print `$headers`, and never write the token to a file, a commit, or a repo
 |---|---|---|
 | Rerun the failed jobs of a run, with their dependent jobs | `POST $api/actions/runs/<run id>/rerun-failed-jobs` | documented, not run |
 | Rerun one job, with its dependent jobs | `POST $api/actions/jobs/<job id>/rerun` | documented, not run. Never on a `waiting` job. |
-| Cancel a run (also `force-cancel`) | `POST $api/actions/runs/<run id>/cancel` | documented, not run. Never called: no endpoint cancels one job, so a run cancel also stops the jobs the fix needs. |
+| Cancel a run (also `force-cancel`) | `POST $api/actions/runs/<run id>/cancel` | documented, not run. Called only in section 5c of `SKILL.md`. No endpoint cancels one job, so the call stops every unfinished job of that run. |
 | Environment approval of a waiting deployment | `POST $api/actions/runs/<run id>/pending_deployments` | documented, not run. Never called. |
 | Approval of a fork pull request run | `POST $api/actions/runs/<run id>/approve` | documented, not run. Never called. |
 
@@ -98,6 +98,23 @@ $headers = @{
 }
 $api = 'https://api.github.com/repos/<owner>/<repo>'
 (Invoke-WebRequest -Method Post -Headers $headers -Uri "$api/actions/jobs/<job id>/rerun").StatusCode
+```
+
+### Cancel a run
+
+Stops every unfinished job of one run, because no endpoint cancels one job. Use it
+only in section 5c of `SKILL.md`. The call prints the HTTP status, and a run that
+already ended may return another status. Check it on first use.
+
+```powershell
+$headers = @{
+    Authorization          = "Bearer $(Get-Secret -Name 'github.com' -Vault LocalStore -AsPlainText)"
+    Accept                 = 'application/vnd.github+json'
+    'X-GitHub-Api-Version' = '2022-11-28'
+    'User-Agent'           = 'github-fix-actions'
+}
+$api = 'https://api.github.com/repos/<owner>/<repo>'
+(Invoke-WebRequest -Method Post -Headers $headers -Uri "$api/actions/runs/<run id>/cancel" -SkipHttpErrorCheck).StatusCode
 ```
 
 ### Download a job log
