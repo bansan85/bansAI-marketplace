@@ -61,7 +61,7 @@ flowchart TD
     E -->|yes| H
     E -->|no| G[Rerun final_set on this commit]
     G --> C
-    D -->|yes| P[Push, or rerun infrastructure failures]
+    D -->|yes| P[Cancel unfinished runs and push, or rerun infrastructure failures]
     P --> K
     K --> C
 ```
@@ -73,9 +73,9 @@ flowchart TD
   request, enabling auto-merge, or changing its draft state.
 - In no-PR mode, the skill pushes nothing, reruns nothing, and cancels nothing.
 - In verification mode, nothing changes: no fix, checkout, push, rerun, or cancel.
-- The skill cancels runs only in section 5c, because a cancel also stops every
-  unfinished job of that run. It cancels only when the propagation criterion of
-  section 3 holds.
+- The skill cancels runs only in section 5b, right before each push, because the
+  CI restarts every job on the new commit. A cancel also stops every unfinished
+  job of that run.
 - The skill never approves an environment or a fork run. Report the waiting jobs
   in `left_out` and let the user decide.
 - Workflows are never started by hand (`workflow_dispatch`, `repository_dispatch`).
@@ -276,9 +276,10 @@ For each new root cause:
    creates the commit. Never write the message yourself.
 5. Never bypass a hook. If a hook fails, fix its cause.
 
-Commits stay local until a push in step 5b or 5c. Only step 5c pushes while a job
-still runs. After each commit, check the propagation criterion of section 3, and
-go to step 5c when it holds. In no-PR mode they stay local for good.
+Commits stay local until a push in step 5. A push waits for `ALL_TERMINAL`,
+except when the propagation criterion of section 3 holds after a commit: then
+push at once (step 5b), while jobs still run. In no-PR mode they stay local for
+good.
 
 ## 5. Next run set (PR mode only)
 
@@ -295,39 +296,32 @@ last snapshot of the run set that just ended.
 of a run" in `reference/github-api.md`). Restart the monitor loop on that commit
 with the same `-HeadSha`.
 
-**b. At least one commit.**
+**b. At least one commit.** Pushed after `ALL_TERMINAL`, or at once when the
+propagation criterion of section 3 holds. The CI restarts every job on the new
+commit, so the runs of the old commit are canceled first.
 
-1. `git push origin <head_ref>`. Fast-forward only. If the push is rejected,
+1. Cancel the unfinished runs of the watched commit. Run the script again for a
+   fresh snapshot. Collect the `run_id` of each job in `jobs` whose `status` is
+   not `completed`, and add each id in `active_runs_without_jobs`. Cancel each run
+   once with the recipe "Cancel a run" in `reference/github-api.md`. Log each call
+   with its HTTP status. A run that already ended is fine: note it and go on.
+   Never cancel a run of another commit. After `ALL_TERMINAL`, the list is empty.
+2. Stop the monitor loop of the old commit with TaskStop (the task id returned
+   when Monitor started), if it still runs.
+3. `git push origin <head_ref>`. Fast-forward only. If the push is rejected,
    stop and report. Never force.
-2. Run the script with `-PullRequestUrl` and without `-HeadSha` every 30 seconds,
+4. Run the script with `-PullRequestUrl` and without `-HeadSha` every 30 seconds,
    up to 5 minutes, until `head_sha` differs from the old one and `runs_found` is
    `true`. Then wait until `active_runs_without_jobs` is empty. If no run
    appears within 5 minutes, stop and ask: a `paths-ignore` or branch filter in
    the workflow may have skipped it.
-3. Start the monitor loop (section 2) on the new commit, with `-HeadSha` set to
+5. Start the monitor loop (section 2) on the new commit, with `-HeadSha` set to
    the new `head_sha`. Its first snapshot also covers the jobs that already run.
-4. No cancel of the new runs, in 5b or 5c. A cancel also stops the jobs the fix
-   needs, so every job of the new runs runs. The report states this, because it
-   costs more CI time.
-5. Every job of the new runs is meant to run, so a failure in any of them goes
-   back to triage (step 3). A push in 5b waits for `ALL_TERMINAL`, and a push in
-   5c does not.
-
-**c. Propagation (PR mode only).** Use it when the propagation criterion of
-section 3 holds after a commit of step 4. Steps, in order:
-
-1. Cancel the unfinished runs of the watched commit. Collect the `run_id` of each
-   job in `jobs` of the last snapshot whose `status` is not `completed`, and add
-   each id in `active_runs_without_jobs`. Cancel each run once with the recipe
-   "Cancel a run" in `reference/github-api.md`. Log each call with its HTTP
-   status. A run that already ended is fine: note it and go on. Never cancel a
-   run of another commit.
-2. Stop the monitor loop of the old commit with TaskStop (the task id returned
-   when Monitor started).
-3. Push as in 5b.1 (`git push origin <head_ref>`, fast-forward only, never force).
-4. Run 5b steps 2 and 3 (wait for the new run set, start the monitor on the new
-   `head_sha`). Do not cancel any run of the new run set, as step 5b.4 says.
-5. A failure in the new run set goes back to triage (step 3), as in 5b.5.
+6. No cancel of the new runs. A cancel also stops the jobs the fix needs, so
+   every job of the new runs runs. The report states this, because it costs more
+   CI time.
+7. Every job of the new runs is meant to run, so a failure in any of them goes
+   back to triage (step 3).
 
 ## 6. Final set (PR mode only)
 
@@ -402,7 +396,7 @@ Hard limits. No means justifies these:
 - No force push, `--no-verify`, amend, rebase, merge, or edit of an Actions
   secret or variable.
 - No environment approval, no fork run approval, no workflow started by hand,
-  and no run canceled outside section 5c.
+  and no run canceled outside section 5b.
 - No weakening of the CI to make a job pass. No removed feature, test, job or
   condition, no `continue-on-error`, and no skipped check.
 - No push or commit in another repository, and no edit of a shared registry.
@@ -414,9 +408,9 @@ watched commit, each run with its id and URL, the failed jobs and their root
 causes per cycle, each rerun call (run or job id), each commit (short hash and
 title), each push (in no-PR mode, say that nothing was pushed), the final
 status, the waiting jobs in `left_out`, and the checks that were not run
-locally. After a push in 5b, say that no run was canceled and that the jobs of
-the new runs ran, which costs more CI time. For a push in 5c, list each canceled
-run id with its HTTP status, and say which unfinished jobs it stopped.
+locally. For each push, list each canceled run id with its HTTP status and say
+which unfinished jobs it stopped (none when all jobs had ended). Say that no run
+of the new commit was canceled and that its jobs ran, which costs more CI time.
 
 In exhaustion mode, also: the ladder of section 7bis with the outcome of each
 step, and the full path of each patch written in the scratchpad.

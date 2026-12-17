@@ -51,7 +51,7 @@ flowchart TD
     E -->|yes| H
     E -->|no| G[Retry final_set on this commit]
     G --> C
-    D -->|yes| P[Push, or retry infrastructure failures]
+    D -->|yes| P[Cancel unfinished jobs and push, or retry infrastructure failures]
     P --> K[Find the new pipeline, cancel its running jobs outside rerun_set]
     K --> C
 ```
@@ -61,7 +61,7 @@ flowchart TD
 - Never `git push --force`, `--no-verify`, `git commit --amend`, rebase,
   delete a branch or tag, edit CI variables, merge, or close the merge request.
 - In no-MR mode, never push, and never retry or cancel a job.
-- Cancel a job only in sections 5b.4 and 5c.
+- Cancel a job only in sections 5b.1 and 5b.6.
 - Never play a manual job. Report the jobs in `left_out` and let the user decide.
 - Commit messages describe the bug and its fix. They never name the pipeline,
   a job, or log content.
@@ -222,9 +222,10 @@ For each new root cause:
    creates the commit. Never write the message yourself.
 5. Never bypass a hook. If a hook fails, fix its cause.
 
-Commits stay local until a push in 5b or 5c. Only 5c pushes while jobs still
-run. After each commit, check the propagation criterion of section 3, and go to
-5c when it holds. In no-MR mode they stay local for good.
+Commits stay local until a push in step 5. A push waits for `ALL_TERMINAL`,
+except when the propagation criterion of section 3 holds after a commit: then
+push at once (step 5b), while jobs still run. In no-MR mode they stay local for
+good.
 
 ## 5. Next pipeline (MR mode only)
 
@@ -240,49 +241,44 @@ Take it from the last snapshot of the pipeline that just ended.
 in the same pipeline (see `reference/gitlab-api.md`). Restart the monitor loop
 on that pipeline with `$rerunSet` set to `$null`.
 
-**b. At least one commit.**
+**b. At least one commit.** Pushed after `ALL_TERMINAL`, or at once when the
+propagation criterion of section 3 holds. The CI restarts every job on the new
+commit, so the unfinished jobs of the old pipeline are canceled first.
 
-1. `git push origin <source_branch>`. Fast-forward only. If the push is
+1. Cancel the unfinished jobs of the old pipeline. Run the script again for a
+   fresh snapshot. Take the `id` of each job in `jobs` whose `status` is one of
+   `created`, `pending`, `preparing`, `running`, `scheduled`,
+   `waiting_for_callback`, `waiting_for_resource`. The script's `running` field
+   also counts `canceling`, a job already being canceled. Cancel each job by id
+   with the recipe in `reference/gitlab-api.md`. Never cancel a `manual`,
+   `skipped`, `success`, `failed`, or `canceled` job. A cancel call that fails:
+   check the job, when it already ended, note it and go on, otherwise stop and
+   ask. Record each cancel for the report. After `ALL_TERMINAL`, nothing is left
+   to cancel.
+2. Stop the monitor loop of the old pipeline with TaskStop (the task id returned
+   when Monitor started), if it still runs.
+3. `git push origin <source_branch>`. Fast-forward only. If the push is
    rejected, stop and report. Never force.
-2. Run the script without `-PipelineId` every 30 seconds, up to 5 minutes,
+4. Run the script without `-PipelineId` every 30 seconds, up to 5 minutes,
    until `pipeline.id` differs from the old one. Then wait until the jobs of
    that pipeline all exist and are `created`, `pending`, `running` or
    `scheduled` (manual and skipped jobs excepted). If the pipeline does not
    appear, or has no job after 5 minutes, stop and ask: a CI rule may have
    skipped it.
-3. Start the monitor loop (section 2) on the new pipeline, with `$rerunSet` set
-   to the `rerun_set` of the old pipeline. Its first snapshot also covers the
-   jobs that already run.
-4. On each `RUNNING_OUTSIDE_RERUN` line, cancel the job it names (see
+5. Start the monitor loop (section 2) on the new pipeline. After `ALL_TERMINAL`,
+   set `$rerunSet` to the `rerun_set` of the old pipeline. After an early push,
+   set it to `$null`: every job of the new pipeline is meant to run. Its first
+   snapshot also covers the jobs that already run.
+6. On each `RUNNING_OUTSIDE_RERUN` line, cancel the job it names (see
    `reference/gitlab-api.md`). Never cancel a job of `rerun_set`: the failed
    jobs need it. If a cancel call fails, check the job: when it already ended,
    note it and go on; otherwise stop and ask. Leave the other statuses alone: a
    `created` job is judged only after it leaves `created`, and `manual` or
-   `skipped` jobs are never canceled. This is the only cancel step in 5b.
-5. The jobs of `rerun_set` are the ones meant to run, so only their logs are
-   analysed. Failures there go back to triage (step 3). A push in 5b waits for
-   `ALL_TERMINAL`, and a push in 5c does not.
-
-**c. Propagation (MR mode only).**
-
-1. Cancel the unfinished jobs of the old pipeline. Take the `id` of each job in
-   `jobs` of the last snapshot whose `status` is one of `created`, `pending`,
-   `preparing`, `running`, `scheduled`, `waiting_for_callback`,
-   `waiting_for_resource`. The script's `running` field also counts `canceling`,
-   a job already being canceled. Cancel each job by id with the recipe in
-   `reference/gitlab-api.md`. Never cancel a `manual`, `skipped`, `success`,
-   `failed`, or `canceled` job. A cancel call that fails: check the job, when it
-   already ended, note it and go on, otherwise stop and ask (same rule as 5b.4).
-   Record each cancel for the report.
-2. Stop the monitor loop of the old pipeline with TaskStop (the task id returned
-   when Monitor started).
-3. Push as in 5b.1 (`git push origin <source_branch>`, fast-forward only, never
-   force).
-4. Run 5b steps 2 and 3 (wait for the new pipeline and its jobs, then start the
-   monitor on it) with `$rerunSet = $null`. Do not cancel any job of the new
-   pipeline: with `$rerunSet` null, the monitor prints no `RUNNING_OUTSIDE_RERUN`
-   line.
-5. A failure in the new pipeline goes back to triage (step 3), as in 5b.5.
+   `skipped` jobs are never canceled. With `$rerunSet` null, the monitor prints
+   no such line, so nothing is canceled here.
+7. The jobs meant to run are the ones of `rerun_set`, or every job after an early
+   push. Only their logs are analysed. Failures there go back to triage
+   (step 3).
 
 ## 6. Final set (MR mode only)
 
@@ -348,7 +344,7 @@ information.
 Hard limits. No means justifies these:
 
 - no force push, `--no-verify`, amend, rebase, merge, or CI variable edit;
-- no manual job played, and no job canceled outside sections 5b.4 and 5c;
+- no manual job played, and no job canceled outside sections 5b.1 and 5b.6;
 - no weakening of the CI to make a job pass: no removed feature, test, job or
   condition, no `allow_failure`, no skipped check;
 - no push or commit in another repository, and no edit of a shared registry.
@@ -359,7 +355,7 @@ In the user's language: the merge request (or that the pipeline ref has none),
 each pipeline with its id and URL, the failed jobs and their root causes per
 cycle, each commit (short hash and title), each push (in no-MR mode, say that
 nothing was pushed), the final status, the jobs in `left_out`, and the checks
-that were not run locally. Each job canceled in 5b.4 or 5c is listed with its
+that were not run locally. Each job canceled in 5b.1 or 5b.6 is listed with its
 id, its name, and why it was canceled.
 
 In exhaustion mode, also: the ladder of section 7bis with the outcome of each

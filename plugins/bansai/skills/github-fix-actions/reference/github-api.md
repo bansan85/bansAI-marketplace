@@ -42,7 +42,7 @@ Never print `$headers`, and never write the token to a file, a commit, or a repo
 |---|---|---|
 | Rerun the failed jobs of a run, with their dependent jobs | `POST $api/actions/runs/<run id>/rerun-failed-jobs` | documented, not run |
 | Rerun one job, with its dependent jobs | `POST $api/actions/jobs/<job id>/rerun` | documented, not run. Never on a `waiting` job. |
-| Cancel a run (also `force-cancel`) | `POST $api/actions/runs/<run id>/cancel` | documented, not run. Called only in section 5c of `SKILL.md`. No endpoint cancels one job, so the call stops every unfinished job of that run. |
+| Cancel a run (also `force-cancel`) | `POST $api/actions/runs/<run id>/cancel` | documented, not run. Called only in section 5b of `SKILL.md`. No endpoint cancels one job, so the call stops every unfinished job of that run. |
 | Environment approval of a waiting deployment | `POST $api/actions/runs/<run id>/pending_deployments` | documented, not run. Never called. |
 | Approval of a fork pull request run | `POST $api/actions/runs/<run id>/approve` | documented, not run. Never called. |
 
@@ -103,7 +103,7 @@ $api = 'https://api.github.com/repos/<owner>/<repo>'
 ### Cancel a run
 
 Stops every unfinished job of one run, because no endpoint cancels one job. Use it
-only in section 5c of `SKILL.md`. The call prints the HTTP status, and a run that
+only in section 5b of `SKILL.md`. The call prints the HTTP status, and a run that
 already ended may return another status. Check it on first use.
 
 ```powershell
