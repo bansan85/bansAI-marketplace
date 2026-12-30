@@ -1,6 +1,6 @@
 # Extraction brief — one batch of the C++ architecture audit
 
-You extract the architecture facts of a batch of modules. Your summary will be the only source on this batch for a factual report, possibly a recommendations report and project documentation: nobody will reread these files after you. Be complete and precise. Write in English. Your summary is raw material: stay precise and complete. The writers simplify it later (`writing-style.md`).
+You extract the architecture facts of a batch of modules. Your summary will be the only source on this batch for a factual report, possibly a recommendations report and project documentation: nobody will reread these files after you. Be complete and precise. Write in American English. Your summary is raw material: stay precise and complete. The writers simplify it later (`writing-style.md`).
 
 ## Rules
 

@@ -1,6 +1,6 @@
 # L1 — factual architecture analysis
 
-Read when Step 3 starts. Skipped with Steps 3–4 when L1 is reused (SKILL.md, Step 0). SKILL.md's rules apply, in particular rule 1 (factual), rule 2 (architecture, not implementation), rule 3 (sources read once) and rule 5 (evidence). Also read `${CLAUDE_SKILL_DIR}/reference/writing-style.md` and apply it: plain English, friendly tone, no detail lists. The orchestrator and each L1 writer subagent read this file.
+Read when Step 3 starts. Skipped with Steps 3–4 when L1 is reused (SKILL.md, Step 0). SKILL.md's rules apply, in particular rule 1 (factual), rule 2 (architecture, not implementation), rule 3 (sources read once) and rule 5 (evidence). Also read `${CLAUDE_SKILL_DIR}/reference/writing-style.md` and apply it: plain American English, friendly tone, no detail lists. The orchestrator and each L1 writer subagent read this file.
 
 Goal: let a good developer who does not know the project understand how it is built, in one pleasant read. Length: 2,000 to 6,000 words depending on the project, diagrams not counted.
 
@@ -194,7 +194,7 @@ The orchestrator has a limited output size, so L1 is written in parts, in parall
 
 Prompt of a writer subagent (`Agent` tool, `subagent_type: "general-purpose"`, `model: "sonnet"`), all launched in one message:
 
-> Read `${CLAUDE_SKILL_DIR}/reference/report-1.md` and `${CLAUDE_SKILL_DIR}/reference/writing-style.md` and apply them. Part: <id> — sections <list>. Sources: `<work>/synthesis.md`, `<work>/inventory.md`, `<work>/graph.md`, `<work>/batch-*.md`, `<work>/batch-root.md`. Language: English. Output: `<work>/r1-<id>.md`.
+> Read `${CLAUDE_SKILL_DIR}/reference/report-1.md` and `${CLAUDE_SKILL_DIR}/reference/writing-style.md` and apply them. Part: <id> — sections <list>. Sources: `<work>/synthesis.md`, `<work>/inventory.md`, `<work>/graph.md`, `<work>/batch-*.md`, `<work>/batch-root.md`. Language: American English. Output: `<work>/r1-<id>.md`.
 
 Each writer writes only its sections, links to the other sections by number, and replies `OK <file> — <n> words`. Assembly: `python "${CLAUDE_SKILL_DIR}/scripts/arch_facts.py" assemble --out "<report>" "<work>/r1-0.md" "<work>/r1-A.md" … "<work>/r1-E.md"`.
 

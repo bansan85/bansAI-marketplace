@@ -15,7 +15,7 @@ docs/
 └── 06-scenarios/        L6: README.md, <family>/NN-<name>.md, gui/ (GUI journeys)
 ```
 
-If a documentation tree already exists (`docs/`, `doc/`, `documentation/`), it is used and its numbering and naming conventions are kept: L3 to L6 are mapped onto its pages, L1 goes into its architecture folder (created as `01-architecture/` if it has none), and L2 into a `02-recommendations/` folder created in it. Everything written in the tree is plain English, except pages that complete an existing documentation written in another language, which keep it (SKILL.md rule 7).
+If a documentation tree already exists (`docs/`, `doc/`, `documentation/`), it is used and its numbering and naming conventions are kept: L3 to L6 are mapped onto its pages, L1 goes into its architecture folder (created as `01-architecture/` if it has none), and L2 into a `02-recommendations/` folder created in it. Everything written in the tree is plain American English, except pages that complete an existing documentation written in another language, which keep it (SKILL.md rule 7).
 
 ## Layers per project nature
 
