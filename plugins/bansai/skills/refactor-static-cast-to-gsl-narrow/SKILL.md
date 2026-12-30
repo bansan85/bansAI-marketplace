@@ -8,7 +8,7 @@ description: >-
   noexcept code, and for enums. Starts by asking which platform families must be
   supported (PC, embedded, exotic), because integer widths depend on them. Ends
   with formatting, build, tests and one commit, and a report: converted /
-  analysed per cast category, and the explicit list of conversions that had to
+  analyzed per cast category, and the explicit list of conversions that had to
   be reverted. Trigger for: "replace static_cast with gsl::narrow", "make
   narrowing casts safe", "refactor-static-cast-to-gsl-narrow", "remplace les
   static_cast par gsl::narrow", "sécurise les casts d'entiers". Optional path
@@ -123,12 +123,12 @@ given by the user is never dropped.
 Count the files and the `static_cast<` occurrences. Print one line: scope,
 files, occurrences. If there are no occurrences, stop.
 
-## 4. Analyse and convert
+## 4. Analyze and convert
 
 Read `reference/decision-rules.md` and apply it to every `static_cast` of the
 scope. Keep, for the report:
 
-- per category: `analysed` (every cast of the category that you examined) and
+- per category: `analyzed` (every cast of the category that you examined) and
   `converted`.
 - the number of casts kept, by reason.
 - the lists described in step 8, with `file:line`, the cast, its category and
@@ -181,7 +181,7 @@ formats the whole repository.
 Nothing to resume on a later run: converted casts are no longer `static_cast`.
 
 1. One table, one row per category (`narrowing`, `signed-to-unsigned`,
-   `unsigned-to-signed`): `converted / analysed`, for example `42 / 118`. A
+   `unsigned-to-signed`): `converted / analyzed`, for example `42 / 118`. A
    total row. The commit hash.
 2. Casts kept, counted by reason: `enum`, `constant`, `proven-safe`, `noexcept`,
    `intentional`, `unresolved`.

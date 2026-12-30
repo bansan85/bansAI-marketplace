@@ -213,7 +213,7 @@ Write the file **anyway**: the header with its zero counts, the
 analysis-limitations paragraph, and an explicit statement that no findings
 were made (no `##` section). A documented absence of bugs is still useful information.
 
-## Writing in a language other than English
+## Writing in a language other than American English
 
 Translate every label — impact-category names (e.g. "Exploitable security
 vulnerability" → "Faille de sécurité exploitable" in French), bug-category

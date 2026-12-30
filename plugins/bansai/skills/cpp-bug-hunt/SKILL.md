@@ -32,7 +32,7 @@ them via Read at the indicated moment**, from this skill's folder:
   reading `.h`/`.cpp` together) **and** the impact-category taxonomy. **Read
   it at step 3 of the method**, right before analyzing the code.
 - `reference/report-format.md` — the report template, the impact-category
-  ordering, links, the "no bug" case, English labels. **Read it at the
+  ordering, links, the "no bug" case, American English labels. **Read it at the
   "write the report" step**.
 
 Don't load them for a simple scoping pass: you only need them when analyzing
@@ -46,10 +46,10 @@ criterion that resolves it wins):
 1. **The language the user is addressing Claude in** — takes priority.
 2. Failing that (non-interactive run), the **dominant language of the
    project's documentation** (README, prose).
-3. As a last resort, **English**.
+3. As a last resort, **American English**.
 
 **Never** use the language of identifiers/code as a criterion (C++ code is
-almost always in English). Keep **a single** language throughout the report.
+almost always in American English). Keep **a single** language throughout the report.
 
 ## 2. Determine the scope
 
@@ -337,7 +337,7 @@ shown in the chat. **Always** write the file, even with zero bugs found.
 
 **Read `reference/report-format.md`** for the exact template, the
 impact-category ordering, links, the **references** field (numbering and
-format), the "no bug" case, and English labels.
+format), the "no bug" case, and American English labels.
 
 ### 5.1 Location and name
 

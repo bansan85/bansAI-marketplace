@@ -16,7 +16,7 @@ resolve the **source** and the **destination** type by reading the declarations
 
 ## 2. Decide, in this order
 
-For each cast of a category, the first rule that matches wins. `analysed` counts
+For each cast of a category, the first rule that matches wins. `analyzed` counts
 every cast of a category that you examine. `converted` counts those turned into
 `gsl::narrow`.
 
