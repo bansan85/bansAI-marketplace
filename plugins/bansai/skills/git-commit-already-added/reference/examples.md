@@ -48,7 +48,7 @@ fix(api)!: correct retreive_config spelling
 
 The public entry point was exported misspelled as
 retreive_config. It is now retrieve_config, with the same
-signature and the same behaviour. The old name is gone rather
+signature and the same behavior. The old name is gone rather
 than kept as an alias.
 
 BREAKING CHANGE: retreive_config() no longer exists. Call

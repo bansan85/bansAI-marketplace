@@ -127,7 +127,7 @@ Generic commit habits do not.
 - **Reader**: a competent engineer who does not know this codebase.
   No unexplained internal jargon.
 - **Title**: opens with an action verb in the history's form
-  (imperative in English, infinitive in French). A normative keyword
+  (imperative in American English, infinitive in French). A normative keyword
   (MUST, SHOULD, MAY…) carries its RFC 2119 meaning.
 - **Sources**: concept paragraphs draw on the staged diff alone. Other
   files only through `git show :<path>`. Nothing outside the repository
